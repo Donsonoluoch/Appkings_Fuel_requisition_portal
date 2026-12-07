@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* AppKINGS Brand Colors - from spec Section 2 */
+:root {
+  --color-charcoal-900: #1E2023;
+  --color-charcoal-700: #26292D;
+  --color-surface: #F9F8F6;
+  --color-card: #FFFFFF;
+  --color-terracotta: #C8522E;
+  --color-terracotta-strong: #B5441F;
+  --color-mustard: #E6B81E;
+  --color-cerulean: #2B90D9;
+  --color-olive: #8BB82D;
+}
+
+@theme inline {
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-charcoal-900);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Custom colors for easy access */
+  --color-charcoal-900: var(--color-charcoal-900);
+  --color-charcoal-700: var(--color-charcoal-700);
+  --color-surface: var(--color-surface);
+  --color-card: var(--color-card);
+  --color-terracotta: var(--color-terracotta);
+  --color-terracotta-strong: var(--color-terracotta-strong);
+  --color-mustard: var(--color-mustard);
+  --color-cerulean: var(--color-cerulean);
+  --color-olive: var(--color-olive);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: var(--color-charcoal-900);
+    --color-foreground: var(--color-surface);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-charcoal-900);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark mode overrides */
+@media (prefers-color-scheme: dark) {
+  body {
+    background: var(--color-charcoal-900);
+    color: var(--color-surface);
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-surface);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-charcoal-700);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-charcoal-900);
+}
+
+/* Focus visible for accessibility */
+:focus-visible {
+  outline: 2px solid var(--color-terracotta-strong);
+  outline-offset: 2px;
+}
+
+/* Tabular numbers for data columns */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono), monospace;
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,109 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent } from '@/components/ui/Card';
+import { getAuthProvider } from '@/lib/auth';
+import type { User } from '@/types';
+
+export default function HomePage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [user, setUser] = useState<User | null>(null);
+  const [availableUsers, setAvailableUsers] = useState<User[]>([]);
+  const [isPrototype, setIsPrototype] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string>('');
+
+  useEffect(() => {
+    async function init() {
+      try {
+        const provider = getAuthProvider();
+        const isProto = provider.isPrototypeMode();
+        setIsPrototype(isProto);
+
+        const actor = await provider.currentActor();
+        setUser(actor);
+        if (actor) setCurrentUserId(actor.id);
+
+        if (isProto && provider.getAvailableActors) {
+          const actors = await provider.getAvailableActors();
+          setAvailableUsers(actors);
+          if (!actor && actors.length > 0) {
+            await provider.switchActor(actors[0].id);
+            const newActor = await provider.currentActor();
+            setUser(newActor);
+            if (newActor) setCurrentUserId(newActor.id);
+          }
+        }
+      } catch (error) {
+        console.error('Auth init error:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    init();
+  }, []);
+
+  const handleSwitchUser = async (userId: string) => {
+    try {
+      const provider = getAuthProvider();
+      if (provider.switchActor) {
+        await provider.switchActor(userId);
+        const actor = await provider.currentActor();
+        setUser(actor);
+        if (actor) setCurrentUserId(actor.id);
+
+        // Redirect based on role
+        if (actor?.role === 'finance_manager') {
+          router.push('/finance');
+        } else {
+          router.push('/staff');
+        }
+      }
+    } catch (error) {
+      console.error('Switch user error:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F9F8F6] dark:bg-[#1E2023] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#B5441F] border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#F9F8F6] dark:bg-[#1E2023] flex items-center justify-center px-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="p-8 text-center">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-[#C8522E] flex items-center justify-center">
+              <span className="text-white text-2xl">♔</span>
+            </div>
+            <h1 className="text-2xl font-bold text-[#1E2023] dark:text-white mb-2">AppKINGS Fuel Portal</h1>
+            <p className="text-[#888] dark:text-[#666] mb-6">
+              Please wait while we initialize your session...
+            </p>
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#B5441F] border-t-transparent mx-auto" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Redirect to appropriate dashboard based on role
+  useEffect(() => {
+    if (pathname === '/') {
+      if (user.role === 'finance_manager') {
+        router.push('/finance');
+      } else {
+        router.push('/staff');
+      }
+    }
+  }, [pathname, user, router]);
+
+  return null; // Will redirect
+}
