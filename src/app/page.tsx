@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
-import { getAuthProvider } from '@/lib/auth';
+import { getClientAuthProvider } from '@/lib/auth-client';
 import type { User } from '@/types';
 
 export default function HomePage() {
@@ -19,7 +19,7 @@ export default function HomePage() {
   useEffect(() => {
     async function init() {
       try {
-        const provider = getAuthProvider();
+        const provider = getClientAuthProvider();
         const isProto = provider.isPrototypeMode();
         setIsPrototype(isProto);
 
@@ -30,11 +30,20 @@ export default function HomePage() {
         if (isProto && provider.getAvailableActors) {
           const actors = await provider.getAvailableActors();
           setAvailableUsers(actors);
-          if (!actor && actors.length > 0) {
+          if (!actor && actors.length > 0 && provider.switchActor) {
             await provider.switchActor(actors[0].id);
             const newActor = await provider.currentActor();
             setUser(newActor);
             if (newActor) setCurrentUserId(newActor.id);
+          }
+        }
+
+        // Redirect after auth is initialized
+        if (pathname === '/') {
+          if (actor?.role === 'finance_manager') {
+            router.push('/finance');
+          } else if (actor) {
+            router.push('/staff');
           }
         }
       } catch (error) {
@@ -44,11 +53,11 @@ export default function HomePage() {
       }
     }
     init();
-  }, []);
+  }, [pathname, router]);
 
   const handleSwitchUser = async (userId: string) => {
     try {
-      const provider = getAuthProvider();
+      const provider = getClientAuthProvider();
       if (provider.switchActor) {
         await provider.switchActor(userId);
         const actor = await provider.currentActor();
@@ -94,16 +103,5 @@ export default function HomePage() {
     );
   }
 
-  // Redirect to appropriate dashboard based on role
-  useEffect(() => {
-    if (pathname === '/') {
-      if (user.role === 'finance_manager') {
-        router.push('/finance');
-      } else {
-        router.push('/staff');
-      }
-    }
-  }, [pathname, user, router]);
-
-  return null; // Will redirect
+  return null; // Will redirect via useEffect
 }

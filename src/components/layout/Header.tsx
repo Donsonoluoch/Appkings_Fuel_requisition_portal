@@ -1,29 +1,62 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
-import { getAuthProvider } from '@/lib/auth';
 import type { User } from '@/types';
+
+const PROTOTYPE_ACTOR_COOKIE = 'prototype_actor_id';
+
+function setPrototypeActorCookie(actorId: string): void {
+  document.cookie = `${PROTOTYPE_ACTOR_COOKIE}=${actorId}; path=/; max-age=31536000; SameSite=Lax`;
+}
 
 interface HeaderProps {
   user: User | null;
-  onSwitchUser?: (userId: string) => void;
   availableUsers?: User[];
   isPrototype?: boolean;
 }
 
-export function Header({ user, onSwitchUser, availableUsers, isPrototype }: HeaderProps) {
+export function Header({ user, availableUsers, isPrototype }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(user);
+
+  // Sync with prop changes
+  useEffect(() => {
+    setCurrentUser(user);
+  }, [user]);
 
   const navItems = [
     { href: '/staff', label: 'My Requests', roles: ['staff', 'finance_manager'] },
     { href: '/finance', label: 'Finance Dashboard', roles: ['finance_manager'] },
   ];
 
-  const filteredNav = navItems.filter(item => user && item.roles.includes(user.role));
+  const filteredNav = navItems.filter(item => currentUser && item.roles.includes(currentUser.role));
+
+  const handleSwitchUser = async (userId: string) => {
+    if (!isPrototype) return;
+    try {
+      // Set cookie for server-side persistence
+      setPrototypeActorCookie(userId);
+
+      // Find the actor from available users
+      const actor = availableUsers?.find(u => u.id === userId);
+      if (actor) {
+        setCurrentUser(actor);
+        if (actor.role === 'finance_manager') {
+          router.push('/finance');
+        } else {
+          router.push('/staff');
+        }
+      }
+    } catch (error) {
+      console.error('Switch user error:', error);
+    }
+    setShowUserMenu(false);
+  };
 
   return (
     <header className="bg-white dark:bg-[#1E2023] border-b border-[#E5E5E5] dark:border-[#26292D] sticky top-0 z-40">
@@ -78,7 +111,7 @@ export function Header({ user, onSwitchUser, availableUsers, isPrototype }: Head
                   aria-haspopup="listbox"
                 >
                   <span className="text-sm font-medium text-[#1E2023] dark:text-white">
-                    Viewing as: {user?.name}
+                    Viewing as: {currentUser?.name}
                   </span>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -96,19 +129,16 @@ export function Header({ user, onSwitchUser, availableUsers, isPrototype }: Head
                       {availableUsers.map((u) => (
                         <button
                           key={u.id}
-                          onClick={() => {
-                            onSwitchUser?.(u.id);
-                            setShowUserMenu(false);
-                          }}
+                          onClick={() => handleSwitchUser(u.id)}
                           className={`w-full px-4 py-2 text-left text-sm ${
-                            u.id === user?.id
+                            u.id === currentUser?.id
                               ? 'bg-[#B5441F] text-white'
                               : 'text-[#1E2023] dark:text-white hover:bg-[#F9F8F6] dark:hover:bg-[#26292D]'
                           } flex items-center gap-2`}
                           role="option"
-                          aria-selected={u.id === user?.id}
+                          aria-selected={u.id === currentUser?.id}
                         >
-                          {u.id === user?.id && <span aria-hidden="true">✓</span>}
+                          {u.id === currentUser?.id && <span aria-hidden="true">✓</span>}
                           <span>{u.name}</span>
                           <span className="text-xs text-[#888] dark:text-[#666] ml-auto capitalize">{u.role.replace('_', ' ')}</span>
                         </button>
@@ -119,13 +149,13 @@ export function Header({ user, onSwitchUser, availableUsers, isPrototype }: Head
               </div>
             )}
 
-            {user && (
+            {currentUser && (
               <div className="flex items-center gap-3">
                 <span className="hidden sm:block text-sm text-[#1E2023] dark:text-white">
-                  {user.name}
+                  {currentUser.name}
                 </span>
                 <span className="px-2 py-1 text-xs font-medium rounded-full bg-[#F9F8F6] dark:bg-[#26292D] text-[#1E2023] dark:text-white capitalize">
-                  {user.role.replace('_', ' ')}
+                  {currentUser.role.replace('_', ' ')}
                 </span>
               </div>
             )}

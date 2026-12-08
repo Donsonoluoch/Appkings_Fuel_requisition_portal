@@ -1,5 +1,5 @@
 /**
- * AuthProvider interface and implementations
+ * AuthProvider interface and types
  * Following spec Section 7 - swapping providers changes no screen
  */
 
@@ -30,91 +30,28 @@ export interface AuthProvider {
 }
 
 // ============================================
-// Prototype AuthProvider (Phase 1-3)
+// Constants
 // ============================================
 
-interface PrototypeActor extends User {
-  _prototype: true;
-}
+export const PROTOTYPE_ACTOR_COOKIE = 'prototype_actor_id';
 
-const DEMO_STAFF: PrototypeActor[] = [
-  { id: 'DEMO-001', name: 'Bernard Onyango', role: 'staff', _prototype: true },
-  { id: 'DEMO-002', name: 'Collins Kiprop', role: 'staff', _prototype: true },
-  { id: 'DEMO-003', name: 'David Ochieng', role: 'staff', _prototype: true },
-  { id: 'DEMO-004', name: 'Dennis Mutua', role: 'staff', _prototype: true },
-  { id: 'DEMO-005', name: 'Eliud Kosgei', role: 'staff', _prototype: true },
-  { id: 'DEMO-006', name: 'Eric Wanyama', role: 'staff', _prototype: true },
-  { id: 'DEMO-007', name: 'Geoffrey Otieno', role: 'staff', _prototype: true },
-  { id: 'DEMO-008', name: 'Hillary Kibet', role: 'staff', _prototype: true },
-  { id: 'DEMO-009', name: 'James Mwangi', role: 'staff', _prototype: true },
-  { id: 'DEMO-010', name: 'Kevin Cheruiyot', role: 'staff', _prototype: true },
-  { id: 'DEMO-011', name: 'Shadrack Ngetich', role: 'staff', _prototype: true },
-  { id: 'DEMO-FM-001', name: 'Finance Manager', role: 'finance_manager', _prototype: true },
+export const DEMO_STAFF: User[] = [
+  { id: 'DEMO-001', name: 'Bernard Onyango', role: 'staff' },
+  { id: 'DEMO-002', name: 'Collins Kiprop', role: 'staff' },
+  { id: 'DEMO-003', name: 'David Ochieng', role: 'staff' },
+  { id: 'DEMO-004', name: 'Dennis Mutua', role: 'staff' },
+  { id: 'DEMO-005', name: 'Eliud Kosgei', role: 'staff' },
+  { id: 'DEMO-006', name: 'Eric Wanyama', role: 'staff' },
+  { id: 'DEMO-007', name: 'Geoffrey Otieno', role: 'staff' },
+  { id: 'DEMO-008', name: 'Hillary Kibet', role: 'staff' },
+  { id: 'DEMO-009', name: 'James Mwangi', role: 'staff' },
+  { id: 'DEMO-010', name: 'Kevin Cheruiyot', role: 'staff' },
+  { id: 'DEMO-011', name: 'Shadrack Ngetich', role: 'staff' },
+  { id: 'DEMO-FM-001', name: 'Finance Manager', role: 'finance_manager' },
 ];
 
-let currentPrototypeActorId: string = 'DEMO-001';
-
-export class PrototypeAuthProvider implements AuthProvider {
-  isPrototypeMode(): boolean {
-    return true;
-  }
-
-  async currentActor(): Promise<User | null> {
-    const actor = DEMO_STAFF.find(a => a.id === currentPrototypeActorId);
-    return actor ?? null;
-  }
-
-  async getAvailableActors(): Promise<User[]> {
-    return [...DEMO_STAFF];
-  }
-
-  async switchActor(actorId: string): Promise<void> {
-    const actor = DEMO_STAFF.find(a => a.id === actorId);
-    if (!actor) {
-      throw new Error(`Unknown actor: ${actorId}`);
-    }
-    currentPrototypeActorId = actorId;
-  }
-
-  async login(): Promise<User | null> {
-    throw new Error('Login not available in prototype mode');
-  }
-
-  async logout(): Promise<void> {
-    // No-op in prototype
-  }
-}
-
 // ============================================
-// Production AuthProvider (Phase 4)
-// ============================================
-
-// This will be implemented in Phase 4 with real authentication
-// For now, we export a placeholder that throws if used
-
-export class ProductionAuthProvider implements AuthProvider {
-  isPrototypeMode(): boolean {
-    return false;
-  }
-
-  async currentActor(): Promise<User | null> {
-    // In production, this would read from session cookie
-    // For now, return null to enforce login
-    return null;
-  }
-
-  async login(id: string, secret: string): Promise<User | null> {
-    // Production login implementation goes here (Phase 4)
-    throw new Error('Production login not yet implemented');
-  }
-
-  async logout(): Promise<void> {
-    // Production logout implementation goes here
-  }
-}
-
-// ============================================
-// Factory function
+// Factory function (used by both server and client)
 // ============================================
 
 let authProviderInstance: AuthProvider | null = null;
@@ -126,30 +63,16 @@ export function getAuthProvider(): AuthProvider {
 
   const appMode = process.env.APP_MODE ?? 'prototype';
 
+  // Dynamic import to avoid bundling server-only code in client
   if (appMode === 'prototype') {
-    authProviderInstance = new PrototypeAuthProvider();
+    // This will be replaced by the appropriate implementation
+    // Server components import from auth-server, client components from auth-client
+    throw new Error('getAuthProvider() must be called from auth-server or auth-client');
   } else {
-    authProviderInstance = new ProductionAuthProvider();
+    throw new Error('Production auth not yet implemented');
   }
-
-  return authProviderInstance;
 }
 
 export function setAuthProvider(provider: AuthProvider): void {
   authProviderInstance = provider;
-}
-
-// ============================================
-// Server-side helper (for API routes)
-// ============================================
-
-export async function getCurrentActor(): Promise<User | null> {
-  const provider = getAuthProvider();
-  return provider.currentActor();
-}
-
-export function requireAuth(): User {
-  // This is a synchronous check for use in API routes after async currentActor()
-  // Actual auth check happens in each API route
-  throw new Error('Use await getCurrentActor() in async context');
 }

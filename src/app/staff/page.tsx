@@ -1,9 +1,15 @@
 import { getActorAndStore } from '@/lib/store';
-import { getAuthProvider } from '@/lib/auth';
+import { getServerAuthProvider } from '@/lib/auth-server';
 import StaffPageClient from './StaffPageClient';
 import { redirect } from 'next/navigation';
+import { unstable_noStore } from 'next/cache';
+import type { User, UserRole } from '@/types';
+
+// Prevent prerendering - this page uses cookies() for auth
+export const instant = false;
 
 export default async function StaffPage() {
+  unstable_noStore();
   const { actor, store } = await getActorAndStore();
 
   if (!actor) {
@@ -15,12 +21,16 @@ export default async function StaffPage() {
     redirect('/finance');
   }
 
-  const provider = getAuthProvider();
+  const provider = getServerAuthProvider();
   const isPrototype = provider.isPrototypeMode();
-  let availableUsers: { id: string; name: string; role: string }[] = [];
+  let availableUsers: User[] = [];
 
   if (isPrototype && provider.getAvailableActors) {
-    availableUsers = await provider.getAvailableActors();
+    const actors = await provider.getAvailableActors();
+    availableUsers = actors.map(a => ({
+      ...a,
+      role: a.role as UserRole,
+    }));
   }
 
   // Fetch initial requests
@@ -32,7 +42,6 @@ export default async function StaffPage() {
       initialRequests={requests}
       isPrototype={isPrototype}
       availableUsers={availableUsers}
-      onSwitchUser={(userId) => {}}
     />
   );
 }

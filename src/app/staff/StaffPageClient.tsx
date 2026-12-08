@@ -4,7 +4,7 @@ import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
+import { Badge, GenericBadge } from '@/components/ui/Badge';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Table, Column } from '@/components/ui/Table';
 import type { FuelRequest, User, PaginatedResult } from '@/types';
@@ -15,7 +15,6 @@ interface StaffPageClientProps {
   initialRequests: PaginatedResult<FuelRequest>;
   isPrototype: boolean;
   availableUsers: User[];
-  onSwitchUser: (userId: string) => void;
 }
 
 export default function StaffPageClient({
@@ -23,7 +22,6 @@ export default function StaffPageClient({
   initialRequests,
   isPrototype,
   availableUsers,
-  onSwitchUser,
 }: StaffPageClientProps) {
   const router = useRouter();
   const [user] = useState<User | null>(initialUser);
@@ -162,7 +160,7 @@ export default function StaffPageClient({
       key: 'outlier',
       header: '',
       render: (row) => row.outlierFlag ? (
-        <Badge size="sm" variant="warning">⚠ Outlier</Badge>
+        <GenericBadge size="sm" variant="warning">⚠ Outlier</GenericBadge>
       ) : null,
     },
   ];
@@ -181,7 +179,6 @@ export default function StaffPageClient({
       user={user}
       isPrototype={isPrototype}
       availableUsers={availableUsers}
-      onSwitchUser={onSwitchUser}
     >
       <div className="w-full">
         {/* Tab navigation */}
@@ -299,6 +296,7 @@ export default function StaffPageClient({
                 page: requests.page,
                 pageSize: requests.pageSize,
                 total: requests.total,
+                totalPages: requests.totalPages,
                 onPageChange: handlePageChange,
               }}
             />

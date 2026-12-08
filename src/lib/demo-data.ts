@@ -8,9 +8,9 @@
  * Fake ID namespace: DEMO-001 to DEMO-011
  */
 
-import { store } from '@/store';
-import type { FuelRequest, RequestStatus } from '@/types';
-import { toEAT, fromEAT, getWeekBoundsEAT } from '@/store';
+import { store } from './store';
+import type { FuelRequest, RequestStatus } from '../types';
+import { toEAT, fromEAT, getWeekBoundsEAT } from './date-utils';
 
 // Staff data matching the old form
 const STAFF_NAMES = [

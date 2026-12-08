@@ -22,7 +22,6 @@ interface FinancePageClientProps {
   };
   isPrototype: boolean;
   availableUsers: User[];
-  onSwitchUser: (userId: string) => void;
 }
 
 export default function FinancePageClient({
@@ -30,7 +29,6 @@ export default function FinancePageClient({
   initialData,
   isPrototype,
   availableUsers,
-  onSwitchUser,
 }: FinancePageClientProps) {
   const router = useRouter();
   const [user] = useState<User | null>(initialUser);
@@ -249,7 +247,6 @@ export default function FinancePageClient({
       user={user}
       isPrototype={isPrototype}
       availableUsers={availableUsers}
-      onSwitchUser={onSwitchUser}
     >
       <div className="w-full">
         {/* Header with week picker */}

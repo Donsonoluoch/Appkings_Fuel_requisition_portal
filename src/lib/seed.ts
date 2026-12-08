@@ -5,7 +5,7 @@
 
 import { store } from './store';
 import type { FuelRequest, RequestStatus } from '../types';
-import { toEAT, fromEAT, getWeekBoundsEAT } from './store';
+import { toEAT, fromEAT, getWeekBoundsEAT } from './date-utils';
 
 // Staff data matching the old form
 const STAFF_NAMES = [
@@ -157,17 +157,22 @@ export async function seedDemoData(): Promise<void> {
         raisedByFinance: false,
       };
 
-      testStore.getAllRequestsForTesting().push(request);
+      // Use the internal requests array directly via test methods
+      const currentRequests = testStore.getAllRequestsForTesting();
+      currentRequests.push(request);
+      testStore.setRequestsForTesting(currentRequests);
     }
   }
 
   // Sort by submittedAt descending
-  testStore.getAllRequestsForTesting().sort((a: FuelRequest, b: FuelRequest) =>
+  const currentRequests = testStore.getAllRequestsForTesting();
+  currentRequests.sort((a: FuelRequest, b: FuelRequest) =>
     new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
   );
+  testStore.setRequestsForTesting(currentRequests);
 
-  console.log(`Seeded ${testStore.getAllRequestsForTesting().length} demo requests`);
-  return testStore.getAllRequestsForTesting().length;
+  console.log(`Seeded ${currentRequests.length} demo requests`);
+  return currentRequests.length;
 }
 
 // Export for API route

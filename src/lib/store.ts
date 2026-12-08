@@ -23,8 +23,8 @@ import type {
   StaffMember,
   CanResult,
 } from '../types';
-import { can, isValidTransition } from '../policy';
-import { getAuthProvider } from '../auth';
+import { can, isValidTransition } from './policy';
+import { getServerAuthProvider } from './auth-server';
 import { CONFIG } from '../types';
 import { toEAT, fromEAT, getWeekBoundsEAT } from './date-utils';
 
@@ -353,7 +353,7 @@ export class Store {
   }
 
   private getNextStatus(currentStatus: RequestStatus): RequestStatus | null {
-    const transitions: Record<RequestStatus, RequestStatus> = {
+    const transitions: Record<RequestStatus, RequestStatus | null> = {
       Requested: 'Processed',
       Processed: 'Stored',
       Stored: null,
@@ -660,12 +660,12 @@ export class Store {
     return { items, total, page: params.page, pageSize: params.pageSize, totalPages };
   }
 
-  private async appendAudit(entry: Omit<AuditEntry, 'id'>): Promise<void> {
+  private async appendAudit(entry: Omit<AuditEntry, 'id' | 'timestamp'>): Promise<void> {
     auditLog.push({
       id: generateId('audit'),
       ...entry,
       timestamp: new Date().toISOString(),
-    });
+    } as AuditEntry);
   }
 
   // ---- Utility / Maintenance ----
@@ -708,7 +708,7 @@ export async function getStore(): Promise<Store> {
 }
 
 export async function getActorAndStore(): Promise<{ actor: User | null; store: Store }> {
-  const provider = getAuthProvider();
+  const provider = getServerAuthProvider();
   const actor = await provider.currentActor();
   return { actor, store };
 }
