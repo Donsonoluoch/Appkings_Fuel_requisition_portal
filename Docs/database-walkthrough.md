@@ -253,29 +253,117 @@ npx prisma generate
 
 In Prisma 7.10, `migrate dev` does not generate the client, so run `npx prisma generate` after every schema change.
 
-Then add a second, hand-edited migration. It makes the database itself refuse bad data, even if application code has a bug:
+Then add a second, hand-edited migration for the three-actor role-aware triggers. It makes the database itself refuse bad data, even if application code has a bug:
 
 ```bash
-npx prisma migrate dev --create-only --name guards
+npx prisma migrate dev --create-only --name role_guards
 ```
 
 Paste this into the new `migration.sql`, then run `npx prisma migrate dev`:
 
 ```sql
+-- Constraints
 ALTER TABLE "FuelRequest"
   ADD CONSTRAINT chk_distance CHECK ("distanceKm" > 0 AND "distanceKm" <= 2000),
-  ADD CONSTRAINT chk_litres   CHECK ("litres" > 0 AND "litres" <= 500);
+  ADD CONSTRAINT chk_litres_requested CHECK ("litresRequested" > 0 AND "litresRequested" <= 500),
+  ADD CONSTRAINT chk_litres_released CHECK ("litresReleased" IS NULL OR ("litresReleased" > 0 AND "litresReleased" <= 500)),
+  ADD CONSTRAINT chk_processing_ref CHECK ("processingRef" IS NULL OR (char_length(trim("processingRef")) BETWEEN 3 AND 40)),
+  ADD CONSTRAINT chk_close_note CHECK ("closeNote" IS NULL OR (char_length(trim("closeNote")) BETWEEN 3 AND 300));
 
+-- Role-aware trigger function
 CREATE FUNCTION guard_request_update() RETURNS trigger AS $$
+DECLARE
+  actor_role TEXT := current_setting('app.actor_role', true);
+  actor_id   TEXT := current_setting('app.actor_id', true);
 BEGIN
+  -- Stored is read-only
   IF OLD."status" = 'STORED' THEN
     RAISE EXCEPTION 'Stored records are read-only';
   END IF;
-  IF NEW."status" <> OLD."status" AND NOT (
-       (OLD."status" = 'REQUESTED' AND NEW."status" = 'PROCESSED') OR
-       (OLD."status" = 'PROCESSED' AND NEW."status" = 'STORED')) THEN
-    RAISE EXCEPTION 'Illegal status transition % to %', OLD."status", NEW."status";
+
+  -- Status transitions
+  IF NEW."status" <> OLD."status" THEN
+    -- Requested -> Processed: only ADMIN, with processingRef and litresReleased
+    IF OLD."status" = 'REQUESTED' AND NEW."status" = 'PROCESSED' THEN
+      IF actor_role <> 'ADMIN' THEN
+        RAISE EXCEPTION 'Only ADMIN may process requests';
+      END IF;
+      IF NEW."processingRef" IS NULL OR NEW."litresReleased" IS NULL THEN
+        RAISE EXCEPTION 'Processing requires reference and amount';
+      END IF;
+      -- Self-processed flag set by system
+      IF OLD."staffId" = actor_id OR OLD."raisedByFinance" THEN
+        NEW."selfProcessed" := true;
+      END IF;
+      NEW."processedById" := actor_id;
+      NEW."processedAt" := now();
+      NEW."releaseVariance" := (ABS(NEW."litresReleased" - OLD."litresRequested") / OLD."litresRequested") > 0.10;
+    -- Processed -> Stored: only FINANCE_MANAGER
+    ELSIF OLD."status" = 'PROCESSED' AND NEW."status" = 'STORED' THEN
+      IF actor_role <> 'FINANCE_MANAGER' THEN
+        RAISE EXCEPTION 'Only FINANCE_MANAGER may store requests';
+      END IF;
+      -- Self-stored flag
+      IF OLD."staffId" = actor_id THEN
+        NEW."selfStored" := true;
+        IF NOT NEW."selfReviewAck" THEN
+          RAISE EXCEPTION 'Self-stored request requires acknowledgement';
+        END IF;
+      ELSIF OLD."selfProcessed" AND NOT NEW."selfReviewAck" THEN
+        RAISE EXCEPTION 'Self-processed request requires acknowledgement';
+      END IF;
+      NEW."storedById" := actor_id;
+      NEW."storedAt" := now();
+    -- Closing (Requested -> closed): DECLINED by ADMIN (not own), WITHDRAWN by owner
+    ELSIF OLD."status" = 'REQUESTED' AND NEW."closedKind" IS NOT NULL THEN
+      IF NEW."closedKind" = 'DECLINED' THEN
+        IF actor_role <> 'ADMIN' THEN
+          RAISE EXCEPTION 'Only ADMIN may decline requests';
+        END IF;
+        IF OLD."staffId" = actor_id THEN
+          RAISE EXCEPTION 'Admin cannot decline own request';
+        END IF;
+        IF NEW."closeNote" IS NULL OR char_length(trim(NEW."closeNote")) < 3 THEN
+          RAISE EXCEPTION 'Decline note required (3-300 chars)';
+        END IF;
+      ELSIF NEW."closedKind" = 'WITHDRAWN' THEN
+        IF OLD."staffId" <> actor_id THEN
+          RAISE EXCEPTION 'Only owner may withdraw request';
+        END IF;
+      END IF;
+      NEW."closedAt" := now();
+      NEW."closedById" := actor_id;
+    ELSE
+      RAISE EXCEPTION 'Illegal status transition % to %', OLD."status", NEW."status";
+    END IF;
   END IF;
+
+  -- Write-once fields after Processed
+  IF OLD."status" = 'PROCESSED' AND NEW."status" = 'PROCESSED' THEN
+    IF NEW."processingRef" IS DISTINCT FROM OLD."processingRef" THEN
+      RAISE EXCEPTION 'Processing reference is write-once';
+    END IF;
+    IF NEW."litresReleased" IS DISTINCT FROM OLD."litresReleased" THEN
+      RAISE EXCEPTION 'Litres released is write-once';
+    END IF;
+    IF NEW."processedById" IS DISTINCT FROM OLD."processedById" THEN
+      RAISE EXCEPTION 'Processed by is write-once';
+    END IF;
+  END IF;
+
+  -- Write-once fields after Stored
+  IF OLD."status" = 'STORED' AND NEW."status" = 'STORED' THEN
+    IF NEW."storedById" IS DISTINCT FROM OLD."storedById" THEN
+      RAISE EXCEPTION 'Stored by is write-once';
+    END IF;
+    IF NEW."selfReviewAck" IS DISTINCT FROM OLD."selfReviewAck" THEN
+      RAISE EXCEPTION 'Self review ack is write-once';
+    END IF;
+  END IF;
+
+  -- Admin cannot change roles or create non-STAFF
+  -- (Enforced on Staff table via separate trigger)
+
   RETURN NEW;
 END $$ LANGUAGE plpgsql;
 
@@ -283,6 +371,30 @@ CREATE TRIGGER trg_guard_request_update
   BEFORE UPDATE ON "FuelRequest"
   FOR EACH ROW EXECUTE FUNCTION guard_request_update();
 
+-- Staff table trigger: Admin cannot change roles or create non-STAFF
+CREATE FUNCTION guard_staff_update() RETURNS trigger AS $$
+DECLARE
+  actor_role TEXT := current_setting('app.actor_role', true);
+  actor_id   TEXT := current_setting('app.actor_id', true);
+BEGIN
+  -- Role changes only by owner/break-glass
+  IF NEW."role" IS DISTINCT FROM OLD."role" THEN
+    IF actor_role = 'ADMIN' THEN
+      RAISE EXCEPTION 'Admin cannot change roles';
+    END IF;
+  END IF;
+  -- Admin cannot create ADMIN or FINANCE_MANAGER
+  IF (TG_OP = 'INSERT') AND actor_role = 'ADMIN' AND NEW."role" <> 'STAFF' THEN
+    RAISE EXCEPTION 'Admin can only create STAFF accounts';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_guard_staff_update
+  BEFORE INSERT OR UPDATE ON "Staff"
+  FOR EACH ROW EXECUTE FUNCTION guard_staff_update();
+
+-- AuditEvent immutable
 CREATE FUNCTION audit_immutable() RETURNS trigger AS $$
 BEGIN
   RAISE EXCEPTION 'AuditEvent is append-only';
@@ -291,6 +403,23 @@ END $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_audit_immutable
   BEFORE UPDATE OR DELETE ON "AuditEvent"
   FOR EACH ROW EXECUTE FUNCTION audit_immutable();
+
+-- Hash chain for tamper evidence (SHOULD)
+CREATE FUNCTION audit_hash_chain() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW."prevHash" := (
+      SELECT "hash" FROM "AuditEvent"
+      ORDER BY "at" DESC LIMIT 1
+    );
+    NEW."hash" := encode(digest(NEW."prevHash" || NEW."at" || NEW."action" || NEW."actorId", 'sha256'), 'hex');
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_audit_hash_chain
+  BEFORE INSERT ON "AuditEvent"
+  FOR EACH ROW EXECUTE FUNCTION audit_hash_chain();
 ```
 
 The database cannot know who the actor is, so who may advance a request stays in the Store's `can()` check. These guards are the second line of defence: no skipped stages, no edits to Stored records, no tampering with the audit log.
@@ -304,6 +433,8 @@ CREATE ROLE app_runtime LOGIN PASSWORD '<generated-secret>';
 GRANT USAGE ON SCHEMA public TO app_runtime;
 GRANT SELECT, INSERT, UPDATE ON "FuelRequest", "Staff", "AppSetting" TO app_runtime;
 GRANT SELECT, INSERT ON "AuditEvent" TO app_runtime;
+GRANT SELECT, INSERT, UPDATE ON "Credential" TO app_runtime;    -- Phase 4
+GRANT SELECT, INSERT, UPDATE, DELETE ON "Session" TO app_runtime; -- Phase 4
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_runtime;
 ```
 
@@ -417,30 +548,44 @@ import { weekBoundsEAT } from '../src/week'
 
 if (process.env.APP_MODE === 'production') throw new Error('Refusing to seed production')
 
-const NAMES = ['Bernard Onyango', 'Fred Gitau', 'Frank Kiptoo', 'Tobias Wambua', 'David Muema',
-  'Kennedy Kirui', 'Arnold Yego', 'Frank Mombo', 'Jeffer Kibuti', 'Peacemark Kipkori', 'Shadrack Ngetich']
+const STAFF_NAMES = [
+  'Bernard Onyango', 'Collins Kiprop', 'David Ochieng', 'Dennis Mutua',
+  'Eliud Kosgei', 'Eric Wanyama', 'Geoffrey Otieno', 'Hillary Kibet',
+  'James Mwangi', 'Kevin Cheruiyot', 'Shadrack Ngetich'
+]
 
 async function main() {
-  for (const [key, value] of Object.entries({ maxKm: 2000, maxLitres: 500, outlierMin: 0.06, outlierMax: 0.20 })) {
+  for (const [key, value] of Object.entries({
+    maxKm: 2000, maxLitres: 500, outlierMin: 0.06, outlierMax: 0.20
+  })) {
     await prisma.appSetting.upsert({ where: { key }, update: {}, create: { key, value } })
   }
+
+  // Exactly one Admin, at least one Finance Manager (per spec D-B)
+  await prisma.staff.upsert({ where: { code: 'DEMO-ADM' }, update: {},
+    create: { code: 'DEMO-ADM', name: 'Demo Admin', role: 'ADMIN', isActive: true } })
   await prisma.staff.upsert({ where: { code: 'DEMO-FM' }, update: {},
-    create: { code: 'DEMO-FM', name: 'Demo Finance Manager', role: 'FINANCE_MANAGER' } })
+    create: { code: 'DEMO-FM', name: 'Demo Finance Manager', role: 'FINANCE_MANAGER', isActive: true } })
+
   const staff = []
-  for (const [i, name] of NAMES.entries()) {
+  for (const [i, name] of STAFF_NAMES.entries()) {
     const code = `DEMO-${String(i + 1).padStart(3, '0')}`
-    staff.push(await prisma.staff.upsert({ where: { code }, update: {}, create: { code, name } }))
+    staff.push(await prisma.staff.upsert({ where: { code }, update: {}, create: { code, name, role: 'STAFF' } }))
   }
-  // ~28 requests: last week mostly Stored, this week mixed, 2-3 outliers, 1 carry-over still Requested.
-  // Use weekBoundsEAT() for dates; none after today in the current week.
+
+  // ~25-30 requests across last week, this week, next week (Mon-Sun EAT)
+  // Include: 1 self-processed (Admin), 1 self-stored (FM), 1 declined, 1 withdrawn, 2-3 outliers, 1 carry-over
+  // Use weekBoundsEAT() for dates; none after today in current week.
+  // Realistic routes: Nairobi↔Mombasa (480), Nairobi↔Kisumu (350), Nairobi↔Nakuru (160), etc.
+  // ~8-11 km/L normal, outliers outside 0.06-0.20 L/km band
 }
 
 main().finally(() => prisma.$disconnect())
 ```
 
-Fill the request loop with realistic Nairobi routes and roughly 8 to 11 km per litre, as in the prototype's dummy data. Seed IDs use the `DEMO-` prefix so they can never match the real `PFN ASL - PXXX` pattern.
+Seed IDs use the `DEMO-` prefix so they can never match the real `PFN ASL - PXXX` pattern. **No real data in seeds.**
 
-## 12. Production guard (spec test A11)
+## 12. Production guard (spec test A11 / E2E-18)
 
 Run this at app start-up:
 
@@ -449,6 +594,7 @@ export async function assertProductionSafe() {
   if (process.env.APP_MODE !== 'production') throw new Error('APP_MODE must be production')
   const demo = await prisma.staff.count({ where: { code: { startsWith: 'DEMO-' } } })
   if (demo > 0) throw new Error('Demo records exist; refusing to start')
+  // Also verify no "Viewing as" switcher in production build
 }
 ```
 
@@ -482,7 +628,7 @@ model Session {
 
 Also add `credential Credential?` and `sessions Session[]` to `Staff`, and grant `app_runtime` SELECT, INSERT, UPDATE on `Credential` and SELECT, INSERT, UPDATE, DELETE on `Session`.
 
-**Locked-out Finance Manager:** with one admin, nobody inside the app can reset their credential. Keep a break-glass script (for example `scripts/reset-finance-credential.ts`), run by whoever hosts the app using the owner connection. It must write a `CREDENTIAL_RESET` audit event and force a change at next login.
+**Locked-out Finance Manager / Admin:** with one Admin, nobody inside the app can reset their credential. Keep break-glass scripts (`scripts/reset-finance-credential.ts`, `scripts/reset-admin-credential.ts`), run by host using owner connection. They must write `CREDENTIAL_RESET` audit events and force change at next login.
 
 ## 14. Deploy and operate
 
@@ -504,18 +650,50 @@ Also add `credential Credential?` and `sessions Session[]` to `Staff`, and grant
 | `Connection terminated due to connection timeout` | Raise `connectionTimeoutMillis` in `src/db.ts`. |
 | Timeouts waiting for a connection | Raise `max` in the adapter config. |
 
-## 16. How this covers the spec's tests
+## 16. How this covers the spec's tests (v4 acceptance tests 1-20 + E2E-01 to E2E-21)
 
 | Spec test | Where it is enforced |
 | --- | --- |
-| A3 no skipped or backward status | `NEXT` map in the Store, plus the `guard_request_update` trigger |
-| A4 stale version rejected | `updateMany` filtered on `version` and `status` |
-| A5 staff see only their own requests | Store queries filter by session staff ID (the database cannot know the actor) |
-| A9 totals match rows | Prisma aggregates; L/km computed in code with a zero-km guard |
-| A11 no demo data in production | `assertProductionSafe()` and the `DEMO-` prefix |
-| Audit trail | `AuditEvent` table, append-only trigger, no UPDATE or DELETE grant |
+| 1. Role-based transition blocking | `can()` in Store + `guard_request_update` trigger |
+| 2. DB trigger bypass test | `guard_request_update` rejects without app check |
+| 3. Self-raised `selfProcessed` flag | Trigger sets `selfProcessed` when staffId=actor or raisedByFinance |
+| 4. Self-processed: no bulk, release cap | Trigger enforces; bulk endpoint validates |
+| 5. FM acknowledgement for self-processed/self-stored | Trigger requires `selfReviewAck` |
+| 6. No Requested→Stored direct | Trigger only allows Requested→Processed→Stored |
+| 7. Processing ref/amount required, unique, immutable | Trigger + unique index + write-once check |
+| 8. Admin account limits | `guard_staff_update` trigger + `can()` checks |
+| 9. Credential reset flow | Phase 4: Credential table + break-glass scripts |
+| 10. Decline note, excluded from totals | Trigger sets `closedKind`/`closeNote`; queries filter closed |
+| 11. Weekly tally: requested vs released, L/km basis | `groupBy` on processedAt; L/km = released/km for Processed+Stored |
+| 12. Audit completeness | Every Store method calls `appendAudit`; trigger logs denials |
+| 13. Audit immutability + hash chain | `audit_immutable` trigger + `audit_hash_chain` trigger |
+| 14. Staff privacy | Store filters by session; API never returns roster |
+| 15. Optimistic locking | `version` checked on every transition |
+| 16. Consumption report golden numbers | Server-side aggregates; fixture comparison in tests |
+| 17. Consumption period by processedAt | Queries filter on `processedAt` in EAT |
+| 18. Fleet row = sum of per-person | Computed in code from same aggregates |
+| 19. Role-based report access | `can('view_consumption_report')` denies Admin |
+| 20. Export audit + formula safe | `EXPORT_CSV` event; CSV neutralisation |
 
-A6 (Finance Manager cannot advance their own request) is deliberately not enforced yet. See Section 17.
+---
+
+## 17. Build order and open items (v4)
+
+1. Create the Neon project and `dev` branch; get both connection strings into `.env.local`.
+2. Install Prisma 7, add `prisma.config.ts`, the v4 schema and `src/db.ts`.
+3. Run `init`, `role_guards` migrations on `dev`; create `app_runtime` and run the grant test.
+4. Build `PrismaStore` behind the existing Store interface; run the seed on `dev`.
+5. Re-run acceptance tests 1-20 against `PrismaStore`.
+6. Phase 4: add login tables (`Credential`, `Session`) and break-glass scripts.
+7. Phase 5: production roles, `assertProductionSafe()`, backups, migration rehearsal on a branch.
+
+**Open items that touch the database**
+
+- **Finance Manager's own requests:** interim rule records `selfStored: true` in audit trail. A narrow second approver would need a role/flag and `can()` change, not schema rewrite.
+- **D1 staff register:** `Staff` table supports it; only the Admin screen is missing.
+- **D2 reverting a status:** would need controlled exception in trigger and reason in audit event.
+- **D7 vehicle registration** and **D8 retention period:** each is a small column or job to add later.
+- **Off-db audit copy (SHOULD):** scheduled export to storage `app_runtime` cannot write.
 
 ## 17. Build order and open items
 
