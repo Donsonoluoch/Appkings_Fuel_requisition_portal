@@ -20,12 +20,11 @@
  * Connection: private/.env.roster holds ROSTER_DATABASE_URL, the direct (non-pooled) owner-role string
  * for the target Neon branch. Never put this in .env.local or any file the app reads.
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { config } from 'dotenv'
 import { PrismaNeon } from '@prisma/adapter-neon'
 import { PrismaClient } from '../src/generated/prisma/client'
-import { parseCsv, csvCell, parseId, clean } from './roster-lib'
+import { parseCsv, csvCell, parseId, parseRole, clean, type RosterRole } from './roster-lib'
 import { generateActivationCode, hashActivationCode } from '../src/lib/auth-utils'
 
 // The owner-role connection lives in a gitignored file, separate from the app's .env files,
@@ -38,10 +37,7 @@ if (!ROSTER_URL) {
 }
 const prisma = new PrismaClient({ adapter: new PrismaNeon({ connectionString: ROSTER_URL }) })
 
-const ROLES = ['STAFF', 'ADMIN', 'FINANCE_MANAGER'] as const
-type RoleName = (typeof ROLES)[number]
-
-type InputRow = { code: string; name: string; role?: RoleName }
+type InputRow = { code: string; name: string; role?: RosterRole }
 
 async function main() {
   const args = process.argv.slice(2)
@@ -85,21 +81,18 @@ async function main() {
     const name = clean(nameCol >= 0
       ? r[nameCol] ?? ''
       : `${r[firstNameCol] ?? ''} ${r[lastNameCol] ?? ''}`)
-    const role = roleCol < 0 ? undefined : (r[roleCol] ?? '').trim().toUpperCase()
+    const rawRole = roleCol < 0 ? undefined : (r[roleCol] ?? '')
+    const role = rawRole === undefined ? undefined : parseRole(rawRole)
 
-    if (!code) problems.push(`line ${line}: payroll ID "${raw}" must be PAY-001 or PFN ASL - P001`)
-    if (roleCol >= 0 && role !== 'STAFF' && role !== 'ADMIN' && role !== 'FINANCE_MANAGER') {
-      problems.push(`line ${line}: role must be STAFF, ADMIN, or FINANCE_MANAGER`)
-    }
+    if (!code) problems.push(`line ${line}: payroll ID "${raw}" must be PAY-001, ASL-PF001, or PFN ASL - P001`)
+    if (rawRole !== undefined && !role) problems.push(`line ${line}: role must be STAFF, ADMIN, FINANCE_MANAGER, or blank for STAFF`)
     if (code && codes.has(code)) problems.push(`line ${line}: duplicate ID ${code}`)
     if (!name || name.length > 120) problems.push(`line ${line}: name is empty or longer than 120 characters`)
     else if (names.has(name.toLowerCase())) problems.push(`line ${line}: duplicate name "${name}"`)
 
     if (code) codes.add(code)
     names.add(name.toLowerCase())
-    if (code && name && (roleCol < 0 || role === 'STAFF' || role === 'ADMIN' || role === 'FINANCE_MANAGER')) {
-      rows.push({ code, name, ...(role ? { role: role as RoleName } : {}) })
-    }
+    if (code && name && (rawRole === undefined || role)) rows.push({ code, name, ...(role ? { role } : {}) })
   })
 
   if (!rows.length) {
@@ -132,7 +125,7 @@ async function main() {
   }
 
   // ---- Verify actor (must be ADMIN or FINANCE_MANAGER) ----
-  let actor: { id: string; code: string; name: string; role: RoleName } | undefined
+  let actor: { id: string; code: string; name: string; role: RosterRole } | undefined
   if (actorCode) {
     const parsedActorCode = parseId(actorCode)
     if (!parsedActorCode) {

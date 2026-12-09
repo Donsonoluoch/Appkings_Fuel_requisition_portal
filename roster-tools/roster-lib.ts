@@ -48,12 +48,24 @@ export const clean = (s: string) =>
 export const keyOf = (s: string) =>
   clean(s).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim()
 
-/** Normalizes current PAY-001 and legacy PFN ASL - P001 payroll IDs to PAY-001. */
+/** Normalizes current and legacy payroll IDs to the canonical PAY-001 database code. */
 export function parseId(raw: string): string | null {
   const payMatch = /^\s*PAY-?(\d{3})\s*$/i.exec(raw ?? '')
   if (payMatch) return `PAY-${payMatch[1]}`
+  const aslMatch = /^\s*ASL\s*-\s*PF(\d{3})\s*$/i.exec(raw ?? '')
+  if (aslMatch) return `PAY-${aslMatch[1]}`
   const m = /^\s*PFN\s*ASL\s*-?\s*P(\d{3})\s*$/i.exec(raw ?? '')
   return m ? `PAY-${m[1]}` : null
+}
+
+export type RosterRole = 'STAFF' | 'ADMIN' | 'FINANCE_MANAGER'
+
+export function parseRole(raw: string): RosterRole | null {
+  const normalized = (raw ?? '').trim().toUpperCase()
+  if (!normalized) return 'STAFF'
+  return normalized === 'STAFF' || normalized === 'ADMIN' || normalized === 'FINANCE_MANAGER'
+    ? normalized
+    : null
 }
 
 /** Levenshtein distance, used only to flag possible duplicate names for a human to review. */

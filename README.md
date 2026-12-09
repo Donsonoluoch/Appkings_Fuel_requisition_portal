@@ -22,7 +22,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Importing the roster and activating accounts
 
-The production login checks staff and credential records in the configured database. It does not read passwords from a CSV at login. `data/staff-roster.csv` is the account roster; its password column is ignored. Staff need a one-time activation code before they can set their own password.
+The production login checks staff and credential records in the configured database. It does not read passwords from a CSV at login. `data/staff-roster.csv` is the account roster; its password column is ignored. Blank role cells default to `STAFF`. The roster importer accepts `PFN ASL - P001` and `ASL-PF001`, canonicalizes them to `PAY-001` in the database, and login accepts all three formats. Staff need a one-time activation code before they can set their own password.
 
 The roster and activation tools use the direct owner-role database URL from `private/.env.roster`, separate from the app's `DATABASE_URL`.
 
@@ -46,7 +46,7 @@ The roster and activation tools use the direct owner-role database URL from `pri
    npm run issue:activation-codes -- data/staff-roster.csv
    ```
 
-4. Confirm the target host, then issue the codes. Use an active Admin code as the audit actor. Codes are printed only after a successful apply, are single-use, and expire after seven days:
+4. Applying code issuance invalidates the existing passwords and sessions for every listed account, requiring each person to activate and choose a new password. Do this only when intended. Confirm the target host, then issue the codes. Use an active Admin code as the audit actor. Codes are printed only after a successful apply, are single-use, and expire after seven days:
 
    ```powershell
    $env:CONFIRM_HOST = "<host printed by the dry run>"
@@ -57,7 +57,7 @@ The roster and activation tools use the direct owner-role database URL from `pri
 
 5. Each user opens `/activate`, enters their payroll number and activation code, and chooses a new password. After activation, they sign in at `/login` with that payroll number and the password they chose. A CSV password is not a login password.
 
-The roster importer updates and adds roster accounts; it does not delete database accounts absent from the CSV. Review and remove obsolete test accounts separately before production use. The retired password-based CSV importer is no longer available.
+The roster importer updates and adds roster accounts; it does not delete database accounts absent from the CSV. Review and remove obsolete test accounts separately before production use. The old password-based CSV importer and hard-coded development seeder are retired; `data/users-to-add.csv` is not read by login or either roster tool.
 
 ## Learn More
 

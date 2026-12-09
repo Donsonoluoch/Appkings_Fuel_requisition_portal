@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto'
 import { config } from 'dotenv'
 import { PrismaNeon } from '@prisma/adapter-neon'
 import { PrismaClient } from '../src/generated/prisma/client'
-import { parseCsv, parseId, clean, unsafe } from './roster-lib'
+import { parseCsv, parseId, parseRole, clean, unsafe } from './roster-lib'
 
 // The owner-role connection lives in a gitignored file, separate from the app's .env files,
 // so the app (and anyone or anything working on it) never needs to see it.
@@ -73,21 +73,22 @@ async function main() {
     const name = clean(nameCol >= 0
       ? unsafe(r[nameCol] ?? '')
       : `${unsafe(r[firstNameCol] ?? '')} ${unsafe(r[lastNameCol] ?? '')}`)
-    const role = (r[roleCol] ?? '').trim().toUpperCase() as RoleName
+    const rawRole = (r[roleCol] ?? '').trim()
+    const role = parseRole(rawRole)
     const flags = flagsCol >= 0 ? (r[flagsCol] ?? '').trim() : ''
     const isActive = isActiveCol < 0 || (r[isActiveCol] ?? 'true').trim().toLowerCase() !== 'false'
 
-    if (!code) problems.push(`line ${line}: payroll ID "${raw}" must be PAY-001 or PFN ASL - P001`)
+    if (!code) problems.push(`line ${line}: payroll ID "${raw}" must be PAY-001, ASL-PF001, or PFN ASL - P001`)
     else if (code.startsWith('DEMO-')) problems.push(`line ${line}: demo IDs are not allowed in a real roster`)
     else if (codes.has(code)) problems.push(`line ${line}: duplicate ID ${code}`)
     if (!name || name.length > 120) problems.push(`line ${line}: name is empty or longer than 120 characters`)
     else if (names.has(name.toLowerCase())) problems.push(`line ${line}: duplicate name "${name}"`)
-    if (!ROLES.includes(role)) problems.push(`line ${line}: role must be one of ${ROLES.join(', ')}`)
+    if (!role) problems.push(`line ${line}: role must be one of ${ROLES.join(', ')} or blank for STAFF`)
     if (flags) problems.push(`line ${line}: unresolved flags "${flags}". Fix the row, then clear the flags cell.`)
 
     if (code) codes.add(code)
     names.add(name.toLowerCase())
-    if (code && name && ROLES.includes(role)) rows.push({ code, name, role, isActive })
+    if (code && name && role) rows.push({ code, name, role, isActive })
   })
 
   const count = (r: RoleName) => rows.filter((x) => x.role === r && x.isActive).length
@@ -102,11 +103,55 @@ async function main() {
 
   // ---- compare with the database ----
   const host = new URL(ROSTER_URL!).hostname
-  const existing = new Map((await prisma.staff.findMany()).map((s) => [s.code, s]))
+  const existingRecords = await prisma.staff.findMany({
+    include: {
+      credential: { select: { passwordHash: true, activationHash: true } },
+      _count: {
+        select: {
+          requests: true,
+          processedRequests: true,
+          storedRequests: true,
+          closedRequests: true,
+          auditEvents: true,
+        },
+      },
+    },
+  })
+  const existing = new Map<string, (typeof existingRecords)[number]>()
+  const duplicateCodes = new Map<string, (typeof existingRecords)[number][]>()
+  for (const staff of existingRecords) {
+    const canonicalCode = parseId(staff.code) ?? staff.code
+    const first = existing.get(canonicalCode)
+    if (first) {
+      const duplicates = duplicateCodes.get(canonicalCode) ?? [first]
+      duplicates.push(staff)
+      duplicateCodes.set(canonicalCode, duplicates)
+    } else {
+      existing.set(canonicalCode, staff)
+    }
+  }
+  if (duplicateCodes.size > 0) {
+    console.error('Multiple database accounts normalize to the same payroll code. No changes were made. Review each account before importing:')
+    for (const [code, accounts] of duplicateCodes) {
+      console.error(` - ${code}:`)
+      for (const account of accounts) {
+        const credentialState = account.credential?.passwordHash
+          ? 'password set'
+          : account.credential?.activationHash
+            ? 'activation pending'
+            : 'no credential'
+        console.error(
+          `   stored code=${account.code}; role=${account.role}; active=${account.isActive}; ${credentialState}; requests opened=${account._count.requests}; processed=${account._count.processedRequests}; stored=${account._count.storedRequests}; closed=${account._count.closedRequests}; audit events=${account._count.auditEvents}`
+        )
+      }
+    }
+    console.error('Do not delete or merge these accounts blindly; requests and audit history may be attached to either account.')
+    process.exit(1)
+  }
   const plan = rows.map((r) => {
     const cur = existing.get(r.code)
     if (!cur) return { r, kind: 'create' as const }
-    const changed = cur.name !== r.name || cur.role !== r.role || cur.isActive !== r.isActive
+    const changed = cur.code !== r.code || cur.name !== r.name || cur.role !== r.role || cur.isActive !== r.isActive
     return { r, kind: changed ? ('update' as const) : ('same' as const) }
   })
   const n = (k: string) => plan.filter((p) => p.kind === k).length
@@ -123,7 +168,7 @@ async function main() {
     process.exit(1)
   }
   const actorCode = process.env.ROSTER_ACTOR_CODE
-  const actor = actorCode ? existing.get(actorCode) : undefined
+  const actor = actorCode ? existing.get(parseId(actorCode) ?? actorCode) : undefined
   if (!actor || !actor.isActive || actor.role !== 'ADMIN') {
     console.error('Refusing to write. Set ROSTER_ACTOR_CODE to the code of an existing active ADMIN staff member.')
     process.exit(1)
@@ -138,7 +183,7 @@ async function main() {
           action: 'STAFF_CREATED',
           requestId: randomUUID(),
           actorRole: actor.role,
-          actor: { connect: { code: actor.code } },
+          actor: { connect: { id: actor.id } },
           meta: { source: 'roster-seed', code: r.code, role: r.role },
         } })
       } else {
@@ -149,7 +194,7 @@ async function main() {
             action: 'STAFF_UPDATED',
             requestId: randomUUID(),
             actorRole: actor.role,
-            actor: { connect: { code: actor.code } },
+            actor: { connect: { id: actor.id } },
             meta: { source: 'roster-seed', code: r.code, roleFrom: cur.role, roleTo: r.role, activeFrom: cur.isActive, activeTo: r.isActive },
           },
         })
