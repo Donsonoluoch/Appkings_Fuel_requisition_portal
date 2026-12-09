@@ -11,8 +11,9 @@
  * To write:
  *   CONFIRM_HOST=<database host shown by the dry run> npx tsx roster-tools/issue-activation-codes.ts private/activation-roster.csv --apply
  *
- * Accepts the same roster columns as seed-roster.ts; only STAFF rows are issued codes.
- * A simple CSV with code,name columns is also accepted. Names must match existing staff exactly.
+ * Accepts the same roster columns as seed-roster.ts, or a simple code,name CSV.
+ * Names and roles (when supplied) must match existing staff exactly. The owner must
+ * personally deliver ADMIN and FINANCE_MANAGER activation codes.
  * Optional: --expiry-days 7 (default 7 for bulk, max 7 per spec)
  * Optional: --actor-code PAY-001 (legacy PFN ASL - P001 format is also accepted)
  *
@@ -40,7 +41,7 @@ const prisma = new PrismaClient({ adapter: new PrismaNeon({ connectionString: RO
 const ROLES = ['STAFF', 'ADMIN', 'FINANCE_MANAGER'] as const
 type RoleName = (typeof ROLES)[number]
 
-type InputRow = { code: string; name: string }
+type InputRow = { code: string; name: string; role?: RoleName }
 
 async function main() {
   const args = process.argv.slice(2)
@@ -96,11 +97,13 @@ async function main() {
 
     if (code) codes.add(code)
     names.add(name.toLowerCase())
-    if (code && name && (roleCol < 0 || role === 'STAFF')) rows.push({ code, name })
+    if (code && name && (roleCol < 0 || role === 'STAFF' || role === 'ADMIN' || role === 'FINANCE_MANAGER')) {
+      rows.push({ code, name, ...(role ? { role: role as RoleName } : {}) })
+    }
   })
 
   if (!rows.length) {
-    console.error('No STAFF rows found to issue activation codes.')
+    console.error('No valid roster rows found to issue activation codes.')
     process.exit(1)
   }
 
@@ -120,10 +123,10 @@ async function main() {
   }
   const notIssueable = rows.filter(r => {
     const staff = existingStaff.get(r.code)!
-    return staff.role !== 'STAFF' || !staff.isActive || staff.name !== r.name
+    return !staff.isActive || staff.name !== r.name || (r.role !== undefined && staff.role !== r.role)
   })
   if (notIssueable.length) {
-    console.error('Activation codes can only be issued to active STAFF accounts whose names match the database:')
+    console.error('Activation codes can only be issued to active accounts whose names and supplied roles match the database:')
     notIssueable.forEach(row => console.error(` - ${row.code}`))
     process.exit(1)
   }
