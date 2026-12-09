@@ -20,6 +20,7 @@
  * Connection: private/.env.roster holds ROSTER_DATABASE_URL, the direct (non-pooled) owner-role string
  * for the target Neon branch. Never put this in .env.local or any file the app reads.
  */
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { config } from 'dotenv'
 import { PrismaNeon } from '@prisma/adapter-neon'
@@ -201,7 +202,15 @@ async function main() {
   }))
 
   await prisma.$transaction(async (tx) => {
-    for (const r of outputRows) {
+    const previousAudit = await tx.auditEvent.findFirst({
+      where: { hash: { not: null } },
+      orderBy: [{ timestamp: 'desc' }, { id: 'desc' }],
+      select: { hash: true },
+    })
+    let previousHash: string | null = previousAudit?.hash ?? null
+    const auditStart = Date.now()
+
+    for (const [index, r] of outputRows.entries()) {
       const staff = existingStaff.get(r.code)!
       const existingCredential = await tx.credential.findUnique({ where: { staffId: staff.id } })
 
@@ -245,6 +254,11 @@ async function main() {
         data: { revokedAt: now },
       })
 
+      const timestamp = new Date(auditStart + index)
+      const hash: string = createHash('sha256')
+        .update(`${previousHash ?? ''}${timestamp.toISOString()}CREDENTIAL_ISSUED${actor.id}`)
+        .digest('hex')
+
       // Audit log
       await tx.auditEvent.create({
         data: {
@@ -252,9 +266,13 @@ async function main() {
           requestId: `cred-${staff.id}-${Date.now()}`,
           actorRole: actor.role,
           actor: { connect: { id: actor.id } },
+          timestamp,
+          prevHash: previousHash,
+          hash,
           meta: { source: 'bulk-issue', staffId: staff.id, code: staff.code, reissued: r.status === 'reissued' },
         },
       })
+      previousHash = hash
     }
   })
 

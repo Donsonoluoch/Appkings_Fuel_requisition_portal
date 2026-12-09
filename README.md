@@ -59,6 +59,44 @@ The roster and activation tools use the direct owner-role database URL from `pri
 
 The roster importer updates and adds roster accounts; it does not delete database accounts absent from the CSV. Review and remove obsolete test accounts separately before production use. The old password-based CSV importer and hard-coded development seeder are retired; `data/users-to-add.csv` is not read by login or either roster tool.
 
+### Full production data reset (destructive)
+
+Use this only when intentionally erasing **all application data** while keeping the database schema and migrations. This permanently deletes staff, credentials/password hashes, activation codes, sessions, throttles, fuel requests, and the complete audit trail. The script does not reset or modify the schema. It recreates staff from `data/staff-roster.csv` only; issue activation codes separately afterward.
+
+1. In your database provider, create and verify a restorable production backup/snapshot. Record its reference. Do not continue without a backup.
+2. Preview the exact production host, database name, row counts, and roster totals. This command is read-only:
+
+   ```powershell
+   npm run reset:production-roster
+   ```
+
+3. Carefully verify the displayed host and database name identify the intended production database, and that the row counts and roster are expected. Then set the confirmations using those exact displayed values and your verified backup reference:
+
+   ```powershell
+   $env:CONFIRM_HOST = "<exact production host from dry run>"
+   $env:CONFIRM_DATABASE = "<exact database name from dry run>"
+   $env:CONFIRM_PRODUCTION_WIPE = "DELETE_ALL_PRODUCTION_DATA"
+   $env:PRODUCTION_BACKUP_REFERENCE = "<verified provider backup/snapshot reference>"
+   ```
+
+4. Only after the backup and checks above, run the destructive command:
+
+   ```powershell
+   npm run reset:production-roster -- --apply
+   ```
+
+   The transaction clears all six current application tables and seeds the roster. If any database write fails, the transaction rolls back. The previous audit chain is erased; a new audit trail begins with the roster-bootstrap events.
+
+5. Issue activation codes as a separate step. Verify the same host is printed, then apply with the canonical payroll number of the roster's Admin as the audit actor (replace `PAY-001` below if the Admin has a different payroll number):
+
+   ```powershell
+   npm run issue:activation-codes -- data/staff-roster.csv
+   $env:CONFIRM_HOST = "<exact production host printed by the activation-code dry run>"
+   npm run issue:activation-codes -- data/staff-roster.csv --apply --actor-code=PAY-001
+   ```
+
+   Codes are printed once. Save and deliver them securely; Admin and Finance Manager codes should be handed out personally. Users then activate at `/activate`, set their own passwords, and log in at `/login`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

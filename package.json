@@ -20,6 +20,7 @@
     "test:e2e:phase5": "playwright test --grep @phase5",
     "seed:roster": "tsx roster-tools/seed-roster.ts data/staff-roster.csv",
     "issue:activation-codes": "tsx roster-tools/issue-activation-codes.ts",
+    "reset:production-roster": "tsx roster-tools/reset-and-seed-production.ts",
     "verify": "npm run typecheck && npm run lint && npm run test:unit && npm run test:integration && npm run test:e2e && npm run audit:hash-chain && npm run check:production-safety && npm audit --audit-level=high"
   },
   "dependencies": {
