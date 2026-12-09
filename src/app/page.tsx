@@ -15,6 +15,7 @@ export default function HomePage() {
   const [isPrototype, setIsPrototype] = useState(false);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string>('');
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     async function init() {
@@ -42,12 +43,17 @@ export default function HomePage() {
         if (pathname === '/') {
           if (actor?.role === 'finance_manager') {
             router.push('/finance');
+          } else if (actor?.role === 'admin') {
+            router.push('/admin');
           } else if (actor) {
             router.push('/staff');
+          } else if (!isProto) {
+            router.replace('/login');
           }
         }
       } catch (error) {
         console.error('Auth init error:', error);
+        setAuthError(error instanceof Error ? error.message : 'Could not initialize your session');
       } finally {
         setLoading(false);
       }
@@ -94,9 +100,13 @@ export default function HomePage() {
             </div>
             <h1 className="text-2xl font-bold text-[#1E2023] dark:text-white mb-2">AppKINGS Fuel Portal</h1>
             <p className="text-[#888] dark:text-[#666] mb-6">
-              Please wait while we initialize your session...
+              {authError ?? 'Redirecting to sign in...'}
             </p>
-            <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#B5441F] border-t-transparent mx-auto" />
+            {authError ? (
+              <Button onClick={() => router.replace('/login')}>Go to sign in</Button>
+            ) : (
+              <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#B5441F] border-t-transparent mx-auto" />
+            )}
           </CardContent>
         </Card>
       </div>

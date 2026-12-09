@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+steering-prompt-three-actor-workflow (1).md
+AppKINGS Fuel Portal - Build Specification v2.md
+AppKINGS Fuel Portal - Build Specification v2.md
+
+steering-prompt-authentication
+
+steering-prompt-authentication.md
+.neon
+*.csv
+data
+.txt

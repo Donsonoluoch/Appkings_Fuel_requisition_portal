@@ -6,17 +6,35 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "test:e2e:smoke": "playwright test --grep @smoke",
+    "test:e2e:phase1": "playwright test --grep @phase1",
+    "test:e2e:phase2": "playwright test --grep @phase2",
+    "test:e2e:phase3": "playwright test --grep @phase3",
+    "test:e2e:phase4": "playwright test --grep @phase4",
+    "test:e2e:phase5": "playwright test --grep @phase5",
+    "seed:roster": "tsx roster-tools/seed-roster.ts data/staff-roster.csv",
+    "issue:activation-codes": "tsx roster-tools/issue-activation-codes.ts",
+    "verify": "npm run typecheck && npm run lint && npm run test:unit && npm run test:integration && npm run test:e2e && npm run audit:hash-chain && npm run check:production-safety && npm audit --audit-level=high"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "@node-rs/argon2-wasm32-wasi": "^2.2.2",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "csv-parse": "^7.0.3",
     "dotenv": "^18.0.10",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -26,6 +44,7 @@
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

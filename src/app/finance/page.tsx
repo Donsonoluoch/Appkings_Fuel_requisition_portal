@@ -1,24 +1,42 @@
+import { Suspense } from 'react';
 import { getActorAndStore } from '@/lib/store';
 import { getServerAuthProvider } from '@/lib/auth-server';
+import { getCurrentUserFromHeaders } from '@/lib/auth';
 import FinancePageClient from './FinancePageClient';
 import { redirect } from 'next/navigation';
 import { getWeekBoundsEAT } from '@/lib/date-utils';
-import { unstable_noStore } from 'next/cache';
+import { io } from 'next/cache';
 import type { User, UserRole } from '@/types';
 
-// Prevent prerendering - this page uses cookies() for auth
-export const instant = false;
+export default function FinancePage() {
+  return (
+    <Suspense fallback={<div className="p-8" role="status">Loading finance page...</div>}>
+      <FinancePageContent />
+    </Suspense>
+  );
+}
 
-export default async function FinancePage() {
-  unstable_noStore();
-  const { actor, store } = await getActorAndStore();
+async function FinancePageContent() {
+  await io();
 
-  if (!actor) {
-    redirect('/');
+  // Get actor from store (for prototype) or auth (for production)
+  const { actor: storeActor, store } = await getActorAndStore();
+  const authUser = await getCurrentUserFromHeaders();
+
+  // Determine the actual actor
+  let actor: User | null = null;
+  if (storeActor) {
+    actor = storeActor;
+  } else if (authUser) {
+    actor = authUser;
   }
 
-  // Only Finance Manager can access finance page
-  if (actor.role !== 'finance_manager') {
+  if (!actor) {
+    redirect('/login');
+  }
+
+  // Only Finance Manager can access finance page (normalize role to lowercase)
+  if (actor.role.toLowerCase() !== 'finance_manager') {
     redirect('/staff');
   }
 
@@ -47,6 +65,17 @@ export default async function FinancePage() {
     store.getCarryOver(actor),
   ]);
 
+  // Get CSRF token for production mode
+  let csrfToken: string | undefined;
+  let previousLoginAt: string | undefined;
+  let passwordResetNotice: string | undefined;
+
+  if (!isPrototype && authUser) {
+    csrfToken = authUser.csrfToken;
+    previousLoginAt = authUser.previousLoginAt;
+    passwordResetNotice = authUser.passwordResetNotice;
+  }
+
   return (
     <FinancePageClient
       initialUser={actor}
@@ -60,6 +89,9 @@ export default async function FinancePage() {
       }}
       isPrototype={isPrototype}
       availableUsers={availableUsers}
+      csrfToken={csrfToken}
+      previousLoginAt={previousLoginAt}
+      passwordResetNotice={passwordResetNotice}
     />
   );
 }

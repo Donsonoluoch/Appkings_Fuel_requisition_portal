@@ -7,14 +7,25 @@ import { Input } from '@/components/ui/Input';
 import { Badge, GenericBadge } from '@/components/ui/Badge';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Table, Column } from '@/components/ui/Table';
-import type { FuelRequest, User, PaginatedResult } from '@/types';
+import type { ConsumptionReport, FuelRequest, User, PaginatedResult } from '@/types';
 import { CONFIG } from '@/types';
+
+function formatRequestTime(value: string): string {
+  return new Date(value).toLocaleString('en-KE', {
+    timeZone: 'Africa/Nairobi',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
 
 interface StaffPageClientProps {
   initialUser: User | null;
   initialRequests: PaginatedResult<FuelRequest>;
   isPrototype: boolean;
   availableUsers: User[];
+  csrfToken?: string;
+  previousLoginAt?: string;
+  passwordResetNotice?: string;
 }
 
 export default function StaffPageClient({
@@ -22,12 +33,18 @@ export default function StaffPageClient({
   initialRequests,
   isPrototype,
   availableUsers,
+  csrfToken,
+  previousLoginAt,
+  passwordResetNotice,
 }: StaffPageClientProps) {
   const router = useRouter();
   const [user] = useState<User | null>(initialUser);
   const [requests, setRequests] = useState<PaginatedResult<FuelRequest>>(initialRequests);
   const [page, setPage] = useState(1);
-  const [activeTab, setActiveTab] = useState<'submit' | 'my-requests'>('submit');
+  const [activeTab, setActiveTab] = useState<'submit' | 'my-requests' | 'my-consumption'>('submit');
+  const [selfConsumption, setSelfConsumption] = useState<ConsumptionReport | null>(null);
+  const [selfConsumptionLoading, setSelfConsumptionLoading] = useState(false);
+  const [selfConsumptionError, setSelfConsumptionError] = useState<string | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -86,7 +103,7 @@ export default function StaffPageClient({
           from: formData.from.trim(),
           to: formData.to.trim(),
           distanceKm: parseFloat(formData.distanceKm),
-          litres: parseFloat(formData.litres),
+          litresRequested: parseFloat(formData.litres),
         }),
       });
 
@@ -106,7 +123,7 @@ export default function StaffPageClient({
       setErrors({});
 
       // Refresh requests list
-      const listResponse = await fetch('/api/requests');
+      const listResponse = await fetch('/api/requests?scope=own');
       const listData = await listResponse.json();
       if (listData.items) {
         setRequests(listData);
@@ -116,6 +133,45 @@ export default function StaffPageClient({
       setErrors({ submit: 'Failed to submit request. Please try again.' });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleWithdraw = async (request: FuelRequest) => {
+    if (!window.confirm(`Withdraw request ${request.reference}?`)) return;
+
+    try {
+      const response = await fetch(`/api/requests/${request.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'withdraw',
+          expectedStatus: request.status,
+          expectedVersion: request.version,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to withdraw request');
+      setRequests(prev => ({
+        ...prev,
+        items: prev.items.map(item => item.id === data.request.id ? data.request : item),
+      }));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Failed to withdraw request');
+    }
+  };
+
+  const loadSelfConsumption = async () => {
+    setSelfConsumptionLoading(true);
+    setSelfConsumptionError(null);
+    try {
+      const response = await fetch('/api/finance?action=self-consumption');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to load your consumption');
+      setSelfConsumption(data.report);
+    } catch (error) {
+      setSelfConsumptionError(error instanceof Error ? error.message : 'Failed to load your consumption');
+    } finally {
+      setSelfConsumptionLoading(false);
     }
   };
 
@@ -140,21 +196,57 @@ export default function StaffPageClient({
       className: 'tabular-nums',
     },
     {
-      key: 'litres',
+      key: 'litresRequested',
       header: 'Litres',
-      render: (row) => row.litres.toFixed(2),
+      render: (row) => row.litresRequested.toFixed(2),
       className: 'tabular-nums',
     },
     {
       key: 'lkm',
       header: 'L/km',
-      render: (row) => (row.distanceKm > 0 ? (row.litres / row.distanceKm).toFixed(3) : 'N/A'),
+      render: (row) => (row.distanceKm > 0 ? (row.litresRequested / row.distanceKm).toFixed(3) : 'N/A'),
       className: 'tabular-nums',
     },
     {
       key: 'status',
       header: 'Status',
-      render: (row) => <Badge status={row.status} size="sm" />,
+      render: (row) => row.closedKind
+        ? <GenericBadge size="sm" variant={row.closedKind === 'DECLINED' ? 'danger' : 'warning'}>{row.closedKind}</GenericBadge>
+        : <Badge status={row.status} size="sm" />,
+    },
+    {
+      key: 'closeNote',
+      header: 'Decline note',
+      render: row => row.closedKind === 'DECLINED' ? row.closeNote ?? 'No note provided' : null,
+    },
+    {
+      key: 'history',
+      header: 'History',
+      render: row => (
+        <div className="space-y-1 text-xs">
+          <div>Submitted · Staff · {formatRequestTime(row.submittedAt)}</div>
+          {row.processedAt && (
+            <div>Processed · Admin · {row.processedByName ?? 'Admin'} · {formatRequestTime(row.processedAt)}</div>
+          )}
+          {row.storedAt && (
+            <div>Stored · Finance Manager · {row.storedByName ?? 'Finance Manager'} · {formatRequestTime(row.storedAt)}</div>
+          )}
+          {row.closedAt && (
+            <div>
+              {row.closedKind === 'DECLINED' ? 'Declined · Admin' : 'Withdrawn · Requester'} · {row.closedByName ?? row.staffName} · {formatRequestTime(row.closedAt)}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Action',
+      render: row => row.status === 'Requested' && !row.closedKind ? (
+        <Button size="sm" variant="danger" onClick={() => handleWithdraw(row)}>
+          Withdraw
+        </Button>
+      ) : null,
     },
     {
       key: 'outlier',
@@ -165,8 +257,26 @@ export default function StaffPageClient({
     },
   ];
 
+  const consumptionColumns: Column<FuelRequest>[] = [
+    { key: 'reference', header: 'Request' },
+    {
+      key: 'processedAt',
+      header: 'Processed',
+      render: row => row.processedAt ? formatRequestTime(row.processedAt) : '—',
+    },
+    { key: 'litresRequested', header: 'Requested (L)', render: row => row.litresRequested.toFixed(2) },
+    { key: 'litresReleased', header: 'Released (L)', render: row => (row.litresReleased ?? 0).toFixed(2) },
+    { key: 'distanceKm', header: 'Distance (km)', render: row => row.distanceKm.toFixed(2) },
+    {
+      key: 'lkm',
+      header: 'L/km',
+      render: row => row.distanceKm > 0 ? ((row.litresReleased ?? 0) / row.distanceKm).toFixed(3) : 'N/A',
+    },
+    { key: 'processingRef', header: 'Processing Ref', render: row => row.processingRef ?? '—' },
+  ];
+
   const handlePageChange = async (newPage: number) => {
-    const response = await fetch(`/api/requests?page=${newPage}&pageSize=${requests.pageSize}`);
+    const response = await fetch(`/api/requests?scope=own&page=${newPage}&pageSize=${requests.pageSize}`);
     const data = await response.json();
     if (data.items) {
       setRequests(data);
@@ -179,6 +289,9 @@ export default function StaffPageClient({
       user={user}
       isPrototype={isPrototype}
       availableUsers={availableUsers}
+      csrfToken={csrfToken}
+      previousLoginAt={previousLoginAt}
+      passwordResetNotice={passwordResetNotice}
     >
       <div className="w-full">
         {/* Tab navigation */}
@@ -202,6 +315,19 @@ export default function StaffPageClient({
             }`}
           >
             My Requests
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab('my-consumption');
+              void loadSelfConsumption();
+            }}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === 'my-consumption'
+                ? 'border-[#B5441F] text-[#B5441F]'
+                : 'border-transparent text-[#888] dark:text-[#666] hover:text-[#1E2023] dark:hover:text-white'
+            }`}
+          >
+            My Consumption
           </button>
         </div>
 
@@ -300,6 +426,55 @@ export default function StaffPageClient({
                 onPageChange: handlePageChange,
               }}
             />
+          </div>
+        )}
+
+        {activeTab === 'my-consumption' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-semibold text-[#1E2023] dark:text-white">My Consumption</h1>
+                <p className="text-sm text-[#888] dark:text-[#666]">Processed and stored requests for the current week.</p>
+              </div>
+              <Button variant="secondary" onClick={() => void loadSelfConsumption()} loading={selfConsumptionLoading}>
+                Refresh
+              </Button>
+            </div>
+            {selfConsumptionError && (
+              <div className="text-red-600 dark:text-red-400 text-sm" role="alert">{selfConsumptionError}</div>
+            )}
+            {selfConsumptionLoading ? (
+              <div className="py-8 text-center" role="status">Loading your consumption…</div>
+            ) : selfConsumption && (
+              <>
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                  <div className="rounded-xl border border-[#E5E5E5] dark:border-[#26292D] bg-white dark:bg-[#1E2023] p-5">
+                    <p className="text-sm text-[#888]">Fuel requested</p>
+                    <p className="mt-1 text-2xl font-semibold">{selfConsumption.fleetRow.totalLitresRequested.toFixed(2)} L</p>
+                  </div>
+                  <div className="rounded-xl border border-[#E5E5E5] dark:border-[#26292D] bg-white dark:bg-[#1E2023] p-5">
+                    <p className="text-sm text-[#888]">Fuel released</p>
+                    <p className="mt-1 text-2xl font-semibold">{selfConsumption.fleetRow.totalLitresReleased.toFixed(2)} L</p>
+                  </div>
+                  <div className="rounded-xl border border-[#E5E5E5] dark:border-[#26292D] bg-white dark:bg-[#1E2023] p-5">
+                    <p className="text-sm text-[#888]">Distance</p>
+                    <p className="mt-1 text-2xl font-semibold">{selfConsumption.fleetRow.totalKm.toFixed(2)} km</p>
+                  </div>
+                  <div className="rounded-xl border border-[#E5E5E5] dark:border-[#26292D] bg-white dark:bg-[#1E2023] p-5">
+                    <p className="text-sm text-[#888]">L/km</p>
+                    <p className="mt-1 text-2xl font-semibold">{selfConsumption.fleetRow.lkm.toFixed(3)}</p>
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white dark:bg-[#1E2023] border border-[#E5E5E5] dark:border-[#26292D] overflow-hidden">
+                  <Table
+                    columns={consumptionColumns}
+                    data={selfConsumption.requests}
+                    keyExtractor={row => row.id}
+                    emptyMessage="No processed or stored requests this week."
+                  />
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>

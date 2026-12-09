@@ -134,6 +134,11 @@ export async function seedDemoData(): Promise<void> {
       if (week.label === 'lastWeek' && i === 0) {
         status = Math.random() < 0.5 ? 'Requested' : 'Processed';
       }
+      const closedKind = week.label === 'lastWeek' && i === 1
+        ? 'DECLINED'
+        : week.label === 'lastWeek' && i === 2
+          ? 'WITHDRAWN'
+          : undefined;
 
       const submittedAt = randomDateInWeek(week.start);
       const km = route.km + (Math.random() - 0.5) * 20; // Slight variation
@@ -147,7 +152,13 @@ export async function seedDemoData(): Promise<void> {
         from: route.from,
         to: route.to,
         distanceKm: Math.round(km * 100) / 100,
-        litres,
+        litresRequested: litres,
+        releaseVariance: false,
+        selfProcessed: week.label === 'lastWeek' && i === 3,
+        selfStored: false,
+        selfReviewAck: false,
+        closedKind,
+        closedAt: closedKind ? new Date(submittedAt.getTime() + 60 * 60 * 1000).toISOString() : undefined,
         status,
         version: 1,
         submittedAt: submittedAt.toISOString(),

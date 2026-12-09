@@ -7,8 +7,8 @@
 'use client';
 
 import type { AuthProvider } from './auth';
-import type { User } from '@/types';
-import { DEMO_STAFF, PROTOTYPE_ACTOR_COOKIE } from './auth';
+import type { MeResult, User } from '@/types';
+import { DEMO_STAFF, PROTOTYPE_ACTOR_COOKIE } from './auth-constants';
 
 // ============================================
 // Prototype AuthProvider (Client)
@@ -78,7 +78,22 @@ export class ProductionAuthProviderClient implements AuthProvider {
   }
 
   async currentActor(): Promise<User | null> {
-    return null;
+    const response = await fetch('/api/auth/me', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+
+    if (response.status === 401) return null;
+    if (!response.ok) {
+      throw new Error(`Could not load the current session (${response.status})`);
+    }
+
+    const session: MeResult = await response.json();
+    return {
+      id: session.staffId,
+      name: session.name,
+      role: session.role,
+    };
   }
 
   async login(id: string, secret: string): Promise<User | null> {

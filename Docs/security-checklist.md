@@ -192,6 +192,27 @@
 
 ---
 
+## ✅ Residual Risk (Section 9 — Accepted with Mitigations)
+
+| Risk | Likelihood | Impact | Mitigation | Acceptance |
+|------|------------|--------|------------|------------|
+| **Session fixation** (no rotation on login) | Low | Medium | Short idle timeout (20 min), absolute cap (12 h), max 3 concurrent sessions | ✅ Accepted |
+| **CSRF via subdomain** | Low | Medium | `SameSite=Strict`, `__Host-` prefix, Origin header check | ✅ Accepted |
+| **Argon2id timing side-channel** | Low | Low | Dummy verify for unknown accounts; constant-time compare for hashes | ✅ Accepted |
+| **Activation code shoulder-surfing** | Low | Medium | 12-char Crockford (~60 bits), single-use, 7-day bulk / 48-h reissue expiry | ✅ Accepted |
+| **Throttle bypass via IP rotation** | Medium | Low | Per-account lockout (5 failures), per-activation throttle (5/15 min) | ✅ Accepted |
+| **Audit chain tampering by DB owner** | Very Low | High | Off-db copy (post-launch), hash-chain verification routine, FM review | ✅ Accepted |
+| **Break-glass abuse** | Very Low | Critical | Two-person auth (2 ADMIN/FM), 48-h expiry, dual audit log, reason required | ✅ Accepted |
+| **Prototype switcher in production** | Very Low | Critical | `APP_MODE=production` gate, `assertProductionSafe()` at startup, bundle check | ✅ Accepted |
+| **Self-processed variance manipulation** | Low | Medium | 10% cap enforced by DB trigger, `selfProcessed` flag prominent in UI/audit | ✅ Accepted |
+| **CSV injection** | Low | Low | Formula neutralisation (`'` prefix) on all exports | ✅ Accepted |
+| **Staff enumeration via error messages** | Low | Low | Identical generic error for unknown ID / wrong secret | ✅ Accepted |
+| **Session token in URL/logs** | Very Low | Medium | HttpOnly cookie, never in localStorage, never in request body | ✅ Accepted |
+| **Replay of activation code** | Very Low | Medium | Single-use, SHA-256 stored, deleted on use, dummy verify on missing | ✅ Accepted |
+| **Password spray across accounts** | Medium | Low | Per-IP throttle (30/15 min), per-account lockout (5/15 min), identical errors | ✅ Accepted |
+
+---
+
 ## 🔴 Open Security Items (Post-Launch)
 
 - [ ] **Off-db audit copy**: Scheduled export to immutable storage (retention per Finance/Legal)

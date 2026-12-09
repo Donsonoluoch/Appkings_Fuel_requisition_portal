@@ -5,9 +5,9 @@
  */
 
 import { cookies } from 'next/headers';
-import type { AuthProvider } from './auth';
+import { getCurrentActor as getAuthenticatedActor, type AuthProvider } from './auth';
 import type { User } from '@/types';
-import { DEMO_STAFF, PROTOTYPE_ACTOR_COOKIE } from './auth';
+import { DEMO_STAFF, PROTOTYPE_ACTOR_COOKIE } from './auth-constants';
 
 // ============================================
 // Prototype AuthProvider (Server)
@@ -80,7 +80,7 @@ export class ProductionAuthProviderServer implements AuthProvider {
   }
 
   async currentActor(): Promise<User | null> {
-    return null;
+    return getAuthenticatedActor();
   }
 
   async login(id: string, secret: string): Promise<User | null> {

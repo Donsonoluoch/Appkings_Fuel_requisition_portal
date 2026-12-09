@@ -1,0 +1,10 @@
+HTTP/1.1 200 OK
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+cache-control: no-store
+content-type: application/json
+set-cookie: __Host-session=x_AHPB3nazHpp7ZDEQXn-x38ECtdBoibR8xNXDRbnSY; Path=/; Expires=Wed, 09 Dec 2026 09:32:15 GMT; Max-Age=43200; HttpOnly; SameSite=strict
+Date: Tue, 08 Dec 2026 21:32:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+

@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STAFF
+  ADMIN
+  FINANCE_MANAGER
+}
+
+enum RequestStatus {
+  Requested
+  Processed
+  Stored
+}
+
+enum ClosedKind {
+  DECLINED
+  WITHDRAWN
+}
+
+enum AuditAction {
+  REQUEST_CREATED
+  REQUEST_PROCESSED
+  REQUEST_STORED
+  REQUEST_DECLINED
+  REQUEST_WITHDRAWN
+  REQUEST_REVERTED
+  REQUEST_CANCELLED
+  CSV_EXPORTED
+  AUDIT_VIEWED
+  REPORT_VIEWED
+  STAFF_CREATED
+  STAFF_DEACTIVATED
+  STAFF_UPDATED
+  CREDENTIAL_RESET
+  AUTHZ_DENIED
+  ROLE_CHANGED
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  LOGOUT
+  ACCOUNT_ACTIVATED
+  ACTIVATION_FAILED
+  ACCOUNT_LOCKED
+  PASSWORD_CHANGED
+  CREDENTIAL_ISSUED
+  SESSION_EXPIRED
+}
+
+enum AuditOutcome {
+  ALLOWED
+  DENIED
+  FAILED
+}
+
+model Staff {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  role      Role     @default(STAFF)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  requests          FuelRequest[]   @relation("StaffRequests")
+  processedRequests FuelRequest[]   @relation("ProcessedBy")
+  storedRequests    FuelRequest[]   @relation("StoredBy")
+  closedRequests    FuelRequest[]   @relation("ClosedBy")
+  auditEvents       AuditEvent[]    @relation("AuditActor")
+  credential        Credential?
+  sessions          Session[]
+
+  @@index([role, isActive])
+}
+
+model Credential {
+  staffId                  String    @id @db.Uuid
+  staff                    Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  passwordHash             String?                           // Argon2id; null until activated
+  passwordChangedAt        DateTime? @db.Timestamptz(3)
+  activationHash           String?                           // SHA-256 hex of the one-time code
+  activationIssuedAt       DateTime? @db.Timestamptz(3)
+  activationExpiresAt      DateTime? @db.Timestamptz(3)
+  activationFailedAttempts Int       @default(0)
+  activationLockedUntil    DateTime? @db.Timestamptz(3)
+  failedAttempts           Int       @default(0)
+  lockedUntil              DateTime? @db.Timestamptz(3)
+  lastLoginAt              DateTime? @db.Timestamptz(3)
+  previousLoginAt          DateTime? @db.Timestamptz(3)      // shown to the user as "Last sign-in"
+  resetNoticeAt            DateTime? @db.Timestamptz(3)      // set when a code is reissued; shown at next sign-in
+  updatedAt                DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model Session {
+  id                String    @id                          // SHA-256 hex of the session token (64 chars)
+  staffId           String    @db.Uuid
+  staff             Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  csrfHash          String                                 // SHA-256 hex of the CSRF token
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  lastSeenAt        DateTime  @default(now()) @db.Timestamptz(3)
+  idleExpiresAt     DateTime  @db.Timestamptz(3)
+  absoluteExpiresAt DateTime  @db.Timestamptz(3)
+  revokedAt         DateTime? @db.Timestamptz(3)
+
+  @@index([staffId])
+  @@index([absoluteExpiresAt])
+}
+
+model AuthThrottle {
+  key         String   @id                                 // 'ip:<HMAC of ip>' or 'act:<HMAC of code>'
+  count       Int      @default(0)
+  windowStart DateTime @db.Timestamptz(3)
+}
+
+model FuelRequest {
+  id        String   @id @default(uuid()) @db.Uuid
+  reference String   @unique
+  staffId   String   @db.Uuid
+  staff     Staff    @relation("StaffRequests", fields: [staffId], references: [id], onDelete: Restrict)
+
+  from            String
+  to              String
+  distanceKm      Decimal @db.Decimal(7, 2)
+  litresRequested Decimal @db.Decimal(7, 2)
+
+  status  RequestStatus @default(Requested)
+  version Int           @default(1)
+
+  submittedAt DateTime
+  processedAt DateTime?
+  storedAt    DateTime?
+
+  // Processing fields (Admin only, write-once)
+  processedById   String? @db.Uuid
+  processedBy     Staff?   @relation("ProcessedBy", fields: [processedById], references: [id], onDelete: Restrict)
+  processingRef   String?  @unique @db.VarChar(40)
+  litresReleased  Decimal? @db.Decimal(7, 2)
+  releaseVariance Boolean  @default(false)
+  selfProcessed   Boolean  @default(false)
+
+  // Storing fields (Finance Manager only, write-once)
+  storedById    String? @db.Uuid
+  storedBy      Staff?  @relation("StoredBy", fields: [storedById], references: [id], onDelete: Restrict)
+  selfStored    Boolean @default(false)
+  selfReviewAck Boolean @default(false)
+
+  // Closing fields (write-once)
+  closedKind ClosedKind?
+  closedAt   DateTime?
+  closedById String? @db.Uuid
+  closedBy   Staff?      @relation("ClosedBy", fields: [closedById], references: [id], onDelete: Restrict)
+  closeNote  String?     @db.VarChar(300)
+
+  outlierFlag     Boolean @default(false)
+  raisedByFinance Boolean @default(false)
+
+  auditEvents AuditEvent[]
+
+  @@index([processedAt])
+  @@index([staffId, processedAt])
+  @@index([status, submittedAt])
+  @@index([processingRef])
+}
+
+model AuditEvent {
+  id            String       @id @default(uuid())
+  requestId     String
+  actorId       String @db.Uuid
+  actor         Staff        @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorRole     Role
+  action        AuditAction
+  outcome       AuditOutcome @default(ALLOWED)
+  correlationId String       @default(uuid())
+  selfAction    Boolean      @default(false)
+
+  fromStatus RequestStatus?
+  toStatus   RequestStatus?
+
+  processingRef  String?
+  litresReleased Decimal? @db.Decimal(7, 2)
+
+  prevHash String?
+  hash     String?
+
+  meta      Json?
+  timestamp DateTime @default(now())
+
+  fuelRequestId String? @db.Uuid
+  fuelRequest   FuelRequest? @relation(fields: [fuelRequestId], references: [id])
+
+  @@index([actorId, timestamp])
+  @@index([requestId, timestamp])
+  @@index([correlationId])
+}

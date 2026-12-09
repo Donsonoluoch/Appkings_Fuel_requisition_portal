@@ -19,12 +19,12 @@ function validateSubmitInput(input: SubmitRequestInput): { valid: boolean; error
     errors.distanceKm = 'Distance must have at most 2 decimal places';
   }
 
-  if (typeof input.litres !== 'number' || !Number.isFinite(input.litres) || input.litres <= 0) {
-    errors.litres = 'This is a required question';
-  } else if (input.litres > CONFIG.MAX_LITRES) {
-    errors.litres = `Litres must not exceed ${CONFIG.MAX_LITRES} L`;
-  } else if (!/^\d+(\.\d{1,2})?$/.test(input.litres.toString())) {
-    errors.litres = 'Litres must have at most 2 decimal places';
+  if (typeof input.litresRequested !== 'number' || !Number.isFinite(input.litresRequested) || input.litresRequested <= 0) {
+    errors.litresRequested = 'This is a required question';
+  } else if (input.litresRequested > CONFIG.MAX_LITRES) {
+    errors.litresRequested = `Litres must not exceed ${CONFIG.MAX_LITRES} L`;
+  } else if (!/^\d+(\.\d{1,2})?$/.test(input.litresRequested.toString())) {
+    errors.litresRequested = 'Litres must have at most 2 decimal places';
   }
 
   return { valid: Object.keys(errors).length === 0, errors };
@@ -42,12 +42,14 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1', 10);
     const pageSize = parseInt(searchParams.get('pageSize') || String(CONFIG.PAGE_SIZE), 10);
 
-    const result = await store.listRequests(actor, { page, pageSize });
+    const result = searchParams.get('scope') === 'own'
+      ? await store.listOwnRequests(actor, { page, pageSize })
+      : await store.listRequests(actor, { page, pageSize });
 
     // Transform for client - add computed fields
     const itemsWithComputed = result.items.map(req => ({
       ...req,
-      lkm: req.distanceKm > 0 ? req.litres / req.distanceKm : 0,
+      lkm: req.distanceKm > 0 ? req.litresRequested / req.distanceKm : 0,
     }));
 
     return NextResponse.json({
@@ -76,12 +78,17 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
+    if (body.action === 'bulk_process') {
+      const result = await store.bulkProcess(actor, { items: body.items });
+      return NextResponse.json(result);
+    }
+
     // Sanitize input
     const input: SubmitRequestInput = {
       from: sanitizeText(body.from || ''),
       to: sanitizeText(body.to || ''),
       distanceKm: Number(body.distanceKm),
-      litres: Number(body.litres),
+      litresRequested: Number(body.litresRequested),
     };
 
     // Validate

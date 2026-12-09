@@ -7,7 +7,17 @@ import { Badge } from '@/components/ui/Badge';
 import { Table, Column } from '@/components/ui/Table';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { MainLayout } from '@/components/layout/MainLayout';
-import type { FuelRequest, User, WeeklyTotals, StaffTally, StatusBoardColumn, CarryOverRequest } from '@/types';
+import type {
+  ConsumptionReport,
+  ConsumptionRow,
+  AuditEntry,
+  FuelRequest,
+  User,
+  WeeklyTotals,
+  StaffTally,
+  StatusBoardColumn,
+  CarryOverRequest,
+} from '@/types';
 import { toEAT } from '@/lib/date-utils';
 
 interface FinancePageClientProps {
@@ -22,6 +32,19 @@ interface FinancePageClientProps {
   };
   isPrototype: boolean;
   availableUsers: User[];
+  csrfToken?: string;
+  previousLoginAt?: string;
+  passwordResetNotice?: string;
+}
+
+interface AccountActivityEvent {
+  id: string;
+  actorName: string;
+  actorCode: string;
+  actorRole: string;
+  action: string;
+  outcome: string;
+  timestamp: string;
 }
 
 export default function FinancePageClient({
@@ -29,6 +52,9 @@ export default function FinancePageClient({
   initialData,
   isPrototype,
   availableUsers,
+  csrfToken,
+  previousLoginAt,
+  passwordResetNotice,
 }: FinancePageClientProps) {
   const router = useRouter();
   const [user] = useState<User | null>(initialUser);
@@ -38,7 +64,22 @@ export default function FinancePageClient({
   const [statusBoard, setStatusBoard] = useState<StatusBoardColumn[]>(initialData.statusBoard);
   const [carryOver, setCarryOver] = useState<CarryOverRequest[]>(initialData.carryOver);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'tally' | 'status' | 'carryover'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'tally' | 'status' | 'carryover' | 'consumption' | 'audit'>('overview');
+  const [reportStartDate, setReportStartDate] = useState(() => toEAT(new Date(initialData.weekStart)).toISOString().slice(0, 10));
+  const [reportEndDate, setReportEndDate] = useState(() => toEAT(new Date(initialData.weekEnd)).toISOString().slice(0, 10));
+  const [consumptionReport, setConsumptionReport] = useState<ConsumptionReport | null>(null);
+  const [consumptionLoading, setConsumptionLoading] = useState(false);
+  const [consumptionExporting, setConsumptionExporting] = useState(false);
+  const [consumptionError, setConsumptionError] = useState<string | null>(null);
+  const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
+  const [accountActivity, setAccountActivity] = useState<AccountActivityEvent[]>([]);
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditTotalPages, setAuditTotalPages] = useState(1);
+  const [activityPage, setActivityPage] = useState(1);
+  const [activityTotalPages, setActivityTotalPages] = useState(1);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [auditVerification, setAuditVerification] = useState<{ valid: boolean; brokenAt?: number } | null>(null);
 
   // Load data when week changes
   const loadData = async () => {
@@ -109,15 +150,111 @@ export default function FinancePageClient({
     }
   };
 
-  const handleAdvance = async (requestId: string, currentStatus: FuelRequest['status'], version: number) => {
+  const getConsumptionQuery = (action: 'consumption' | 'consumption-export') => {
+    const startDate = new Date(`${reportStartDate}T00:00:00+03:00`);
+    const endDate = new Date(`${reportEndDate}T23:59:59.999+03:00`);
+    if (!Number.isFinite(startDate.getTime()) || !Number.isFinite(endDate.getTime()) || endDate < startDate) {
+      throw new Error('Choose a valid date range');
+    }
+
+    const params = new URLSearchParams({
+      action,
+      periodType: 'custom',
+      startDate: startDate.toISOString(),
+      endDate: endDate.toISOString(),
+    });
+    return `/api/finance?${params}`;
+  };
+
+  const loadConsumptionReport = async () => {
+    setConsumptionLoading(true);
+    setConsumptionError(null);
     try {
-      const response = await fetch(`/api/requests/${requestId}`, {
+      const response = await fetch(getConsumptionQuery('consumption'));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to load consumption report');
+      setConsumptionReport(data.report);
+    } catch (error) {
+      setConsumptionError(error instanceof Error ? error.message : 'Failed to load consumption report');
+    } finally {
+      setConsumptionLoading(false);
+    }
+  };
+
+  const handleConsumptionExport = async () => {
+    setConsumptionExporting(true);
+    setConsumptionError(null);
+    try {
+      const response = await fetch(getConsumptionQuery('consumption-export'));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to export consumption report');
+      if (!data.csv || !data.filename) throw new Error('The server did not return the consumption CSV');
+
+      const blob = new Blob([data.csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = data.filename;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (error) {
+      setConsumptionError(error instanceof Error ? error.message : 'Failed to export consumption report');
+    } finally {
+      setConsumptionExporting(false);
+    }
+  };
+
+  const loadAuditData = async (auditPageNumber = 1, activityPageNumber = 1) => {
+    setAuditLoading(true);
+    setAuditError(null);
+    try {
+      const [auditResponse, activityResponse] = await Promise.all([
+        fetch(`/api/finance?action=audit&page=${auditPageNumber}&pageSize=50`),
+        fetch(`/api/auth/account-activity?page=${activityPageNumber}&pageSize=50`),
+      ]);
+      const [auditData, activityData] = await Promise.all([auditResponse.json(), activityResponse.json()]);
+      if (!auditResponse.ok) throw new Error(auditData.error || 'Failed to load audit trail');
+      if (!activityResponse.ok) throw new Error(activityData.error || 'Failed to load account activity');
+      setAuditEntries(auditData.audit.items);
+      setAccountActivity(activityData.events);
+      setAuditPage(auditData.audit.page);
+      setAuditTotalPages(Math.max(1, auditData.audit.totalPages));
+      setActivityPage(activityData.page);
+      setActivityTotalPages(Math.max(1, activityData.totalPages));
+    } catch (error) {
+      setAuditError(error instanceof Error ? error.message : 'Failed to load audit data');
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  const verifyAuditTrail = async () => {
+    setAuditError(null);
+    try {
+      const response = await fetch('/api/finance?action=verify-audit');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Audit verification failed');
+      setAuditVerification(data);
+    } catch (error) {
+      setAuditError(error instanceof Error ? error.message : 'Audit verification failed');
+    }
+  };
+
+  const handleStore = async (request: FuelRequest) => {
+    let selfReviewAck = false;
+    if (request.selfProcessed || request.staffId === user?.id) {
+      selfReviewAck = window.confirm('This is a self-raised request. Confirm that you reviewed it before storing.');
+      if (!selfReviewAck) return;
+    }
+
+    try {
+      const response = await fetch(`/api/requests/${request.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'advance',
-          expectedStatus: currentStatus,
-          expectedVersion: version,
+          action: 'mark_stored',
+          expectedStatus: 'Processed',
+          expectedVersion: request.version,
+          selfReviewAck,
         }),
       });
 
@@ -141,13 +278,58 @@ export default function FinancePageClient({
 
   const weekRange = `${weekStartDate.toLocaleDateString('en-KE', { month: 'short', day: 'numeric' })} – ${weekEndDate.toLocaleDateString('en-KE', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
+  const consumptionColumns: Column<ConsumptionRow>[] = [
+    { key: 'staffName', header: 'Staff' },
+    { key: 'requests', header: 'Requests', className: 'tabular-nums text-right' },
+    { key: 'totalLitresRequested', header: 'Requested (L)', render: row => row.totalLitresRequested.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'totalLitresReleased', header: 'Released (L)', render: row => row.totalLitresReleased.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'difference', header: 'Difference (L)', render: row => row.difference.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'totalKm', header: 'Distance (km)', render: row => row.totalKm.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'lkm', header: 'L/km', render: row => row.lkm.toFixed(3), className: 'tabular-nums text-right' },
+    { key: 'outliers', header: 'Variance / outliers', render: row => `${row.flags.varianceCount} / ${row.flags.outsideLkmBand ? 'Yes' : 'No'}` },
+  ];
+
+  const consumptionRequestColumns: Column<FuelRequest>[] = [
+    { key: 'reference', header: 'Request' },
+    { key: 'staffName', header: 'Staff' },
+    { key: 'from', header: 'From' },
+    { key: 'to', header: 'To' },
+    { key: 'litresRequested', header: 'Requested (L)', render: row => row.litresRequested.toFixed(2) },
+    { key: 'litresReleased', header: 'Released (L)', render: row => (row.litresReleased ?? row.litresRequested).toFixed(2) },
+    { key: 'distanceKm', header: 'Distance (km)', render: row => row.distanceKm.toFixed(2) },
+    {
+      key: 'lkm',
+      header: 'L/km',
+      render: row => row.distanceKm > 0 ? ((row.litresReleased ?? row.litresRequested) / row.distanceKm).toFixed(3) : 'N/A',
+    },
+    { key: 'processingRef', header: 'Processing Ref', render: row => row.processingRef ?? '—' },
+  ];
+
+  const auditColumns: Column<AuditEntry>[] = [
+    { key: 'timestamp', header: 'Time (EAT)', render: row => new Date(row.timestamp).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' }) },
+    { key: 'actorName', header: 'Actor' },
+    { key: 'actorRole', header: 'Role' },
+    { key: 'action', header: 'Action' },
+    { key: 'outcome', header: 'Outcome' },
+    { key: 'requestId', header: 'Request / Resource' },
+  ];
+
+  const accountActivityColumns: Column<AccountActivityEvent>[] = [
+    { key: 'timestamp', header: 'Time (EAT)', render: row => new Date(row.timestamp).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' }) },
+    { key: 'actorName', header: 'Account' },
+    { key: 'actorCode', header: 'Payroll' },
+    { key: 'actorRole', header: 'Role' },
+    { key: 'action', header: 'Activity' },
+    { key: 'outcome', header: 'Outcome' },
+  ];
+
   // Overview tab - summary cards
   // Tally tab columns
   const tallyColumns: Column<StaffTally>[] = [
     { key: 'staffName', header: 'Staff' },
     { key: 'requests', header: 'Requests', className: 'tabular-nums text-center' },
     { key: 'totalKm', header: 'Total km', render: (row) => row.totalKm.toFixed(2), className: 'tabular-nums text-right' },
-    { key: 'totalLitres', header: 'Total L', render: (row) => row.totalLitres.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'totalLitresReleased', header: 'Total L', render: (row) => row.totalLitresReleased.toFixed(2), className: 'tabular-nums text-right' },
     { key: 'lkm', header: 'L/km', render: (row) => row.totalKm > 0 ? row.lkm.toFixed(3) : 'N/A', className: 'tabular-nums text-right' },
     {
       key: 'statusCounts',
@@ -184,21 +366,23 @@ export default function FinancePageClient({
     { key: 'from', header: 'From' },
     { key: 'to', header: 'To' },
     { key: 'distanceKm', header: 'km', render: (r) => r.distanceKm.toFixed(2), className: 'tabular-nums text-right' },
-    { key: 'litres', header: 'L', render: (r) => r.litres.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'litresRequested', header: 'L', render: (r) => r.litresRequested.toFixed(2), className: 'tabular-nums text-right' },
     {
       key: 'actions',
       header: 'Action',
       render: (row) => {
-        const nextStatus = row.status === 'Requested' ? 'Processed' : row.status === 'Processed' ? 'Stored' : null;
-        if (!nextStatus) return null;
+        if (row.status === 'Requested') {
+          return <span className="text-sm text-[#888]">Awaiting Admin</span>;
+        }
+        if (row.status !== 'Processed') return null;
         return (
           <Button
             size="sm"
             variant="primary"
-            onClick={() => handleAdvance(row.id, row.status, row.version)}
+            onClick={() => handleStore(row)}
             className="w-full"
           >
-            Mark {nextStatus}
+            Mark Stored
           </Button>
         );
       },
@@ -212,7 +396,7 @@ export default function FinancePageClient({
     { key: 'from', header: 'From' },
     { key: 'to', header: 'To' },
     { key: 'distanceKm', header: 'km', render: (r) => r.distanceKm.toFixed(2), className: 'tabular-nums text-right' },
-    { key: 'litres', header: 'L', render: (r) => r.litres.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'litresRequested', header: 'L', render: (r) => r.litresRequested.toFixed(2), className: 'tabular-nums text-right' },
     { key: 'status', header: 'Status', render: (r) => (
       <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full" style={{
         backgroundColor: r.status === 'Requested' ? '#E6B81E' : r.status === 'Processed' ? '#2B90D9' : '#8BB82D',
@@ -226,16 +410,18 @@ export default function FinancePageClient({
       key: 'actions',
       header: 'Action',
       render: (row) => {
-        const nextStatus = row.status === 'Requested' ? 'Processed' : row.status === 'Processed' ? 'Stored' : null;
-        if (!nextStatus) return null;
+        if (row.status === 'Requested') {
+          return <span className="text-sm text-[#888]">Awaiting Admin</span>;
+        }
+        if (row.status !== 'Processed') return null;
         return (
           <Button
             size="sm"
             variant="primary"
-            onClick={() => handleAdvance(row.id, row.status, row.version)}
+            onClick={() => handleStore(row)}
             className="w-full"
           >
-            Mark {nextStatus}
+            Mark Stored
           </Button>
         );
       },
@@ -247,6 +433,9 @@ export default function FinancePageClient({
       user={user}
       isPrototype={isPrototype}
       availableUsers={availableUsers}
+      csrfToken={csrfToken}
+      previousLoginAt={previousLoginAt}
+      passwordResetNotice={passwordResetNotice}
     >
       <div className="w-full">
         {/* Header with week picker */}
@@ -282,10 +471,15 @@ export default function FinancePageClient({
             { id: 'tally', label: 'Per-Staff Tally' },
             { id: 'status', label: 'Status Board' },
             { id: 'carryover', label: 'Carry-Over' },
+            { id: 'consumption', label: 'Consumption Report' },
+            { id: 'audit', label: 'Audit & Account Activity' },
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => {
+                setActiveTab(tab.id as any);
+                if (tab.id === 'audit') void loadAuditData();
+              }}
               className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === tab.id
                   ? 'border-[#B5441F] text-[#B5441F]'
@@ -311,7 +505,7 @@ export default function FinancePageClient({
                 <Card>
                   <CardContent className="p-6">
                     <p className="text-sm text-[#888] dark:text-[#666]">Total Litres</p>
-                    <p className="text-3xl font-bold text-[#1E2023] dark:text-white mt-1">{totals.totalLitres.toFixed(2)} L</p>
+                    <p className="text-3xl font-bold text-[#1E2023] dark:text-white mt-1">{totals.totalLitresReleased.toFixed(2)} L</p>
                   </CardContent>
                 </Card>
                 <Card>
@@ -407,6 +601,225 @@ export default function FinancePageClient({
                   )}
                 </CardContent>
               </Card>
+            )}
+
+            {activeTab === 'consumption' && (
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Fuel Consumption Report</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="flex flex-wrap items-end gap-4">
+                      <label className="grid gap-1 text-sm">
+                        Start date
+                        <input
+                          type="date"
+                          value={reportStartDate}
+                          onChange={event => setReportStartDate(event.target.value)}
+                          className="rounded-lg border border-[#E5E5E5] dark:border-[#26292D] bg-white dark:bg-[#1E2023] px-3 py-2"
+                        />
+                      </label>
+                      <label className="grid gap-1 text-sm">
+                        End date
+                        <input
+                          type="date"
+                          value={reportEndDate}
+                          onChange={event => setReportEndDate(event.target.value)}
+                          className="rounded-lg border border-[#E5E5E5] dark:border-[#26292D] bg-white dark:bg-[#1E2023] px-3 py-2"
+                        />
+                      </label>
+                      <Button onClick={() => void loadConsumptionReport()} loading={consumptionLoading}>
+                        Run Report
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => void handleConsumptionExport()}
+                        loading={consumptionExporting}
+                      >
+                        Export Report CSV
+                      </Button>
+                    </div>
+                    <p className="mt-3 text-sm text-[#888] dark:text-[#666]">
+                      Compares requested and released litres for processed requests. Each report view and export is recorded in the audit trail.
+                    </p>
+                    {consumptionError && (
+                      <div className="mt-4 text-sm text-red-600 dark:text-red-400" role="alert">
+                        {consumptionError}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {consumptionReport && (
+                  <>
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                      <Card><CardContent className="p-5">
+                        <p className="text-sm text-[#888]">Fuel requested</p>
+                        <p className="mt-1 text-2xl font-semibold">{consumptionReport.fleetRow.totalLitresRequested.toFixed(2)} L</p>
+                      </CardContent></Card>
+                      <Card><CardContent className="p-5">
+                        <p className="text-sm text-[#888]">Fuel released</p>
+                        <p className="mt-1 text-2xl font-semibold">{consumptionReport.fleetRow.totalLitresReleased.toFixed(2)} L</p>
+                      </CardContent></Card>
+                      <Card><CardContent className="p-5">
+                        <p className="text-sm text-[#888]">Distance</p>
+                        <p className="mt-1 text-2xl font-semibold">{consumptionReport.fleetRow.totalKm.toFixed(2)} km</p>
+                      </CardContent></Card>
+                      <Card><CardContent className="p-5">
+                        <p className="text-sm text-[#888]">Fleet L/km</p>
+                        <p className="mt-1 text-2xl font-semibold">{consumptionReport.fleetRow.lkm.toFixed(3)}</p>
+                      </CardContent></Card>
+                    </div>
+
+                    <Card>
+                      <CardHeader><CardTitle>Per-person summary</CardTitle></CardHeader>
+                      <CardContent className="p-0">
+                        <Table
+                          columns={consumptionColumns}
+                          data={consumptionReport.rows}
+                          keyExtractor={row => row.staffId}
+                          emptyMessage="No processed requests in this period."
+                        />
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader><CardTitle>Request-level details</CardTitle></CardHeader>
+                      <CardContent className="p-0">
+                        <Table
+                          columns={consumptionRequestColumns}
+                          data={consumptionReport.requests}
+                          keyExtractor={row => row.id}
+                          emptyMessage="No requests in this period."
+                        />
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader><CardTitle>Outliers</CardTitle></CardHeader>
+                      <CardContent>
+                        {consumptionReport.outliers.length ? (
+                          <ul className="space-y-2">
+                            {consumptionReport.outliers.map(outlier => (
+                              <li key={outlier.requestId} className="text-sm">
+                                {outlier.staffName} · {outlier.reference} · {outlier.lkm.toFixed(3)} L/km
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-sm text-[#888]">No outliers in this period.</p>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader><CardTitle>Self-raised requests</CardTitle></CardHeader>
+                      <CardContent className="p-0">
+                        <Table
+                          columns={consumptionRequestColumns}
+                          data={consumptionReport.requests.filter(request => request.raisedByFinance || request.selfProcessed || request.selfStored)}
+                          keyExtractor={row => row.id}
+                          emptyMessage="No self-raised requests in this period."
+                        />
+                      </CardContent>
+                    </Card>
+                  </>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'audit' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-semibold text-[#1E2023] dark:text-white">Audit Trail</h2>
+                    <p className="text-sm text-[#888] dark:text-[#666]">Recent actions across the requisition portal.</p>
+                  </div>
+                  <div className="flex gap-3">
+                    <Button variant="secondary" onClick={() => void loadAuditData(auditPage, activityPage)} loading={auditLoading}>
+                      Refresh
+                    </Button>
+                    <Button onClick={() => void verifyAuditTrail()}>
+                      Verify Audit Chain
+                    </Button>
+                  </div>
+                </div>
+                {auditError && <div className="text-sm text-red-600 dark:text-red-400" role="alert">{auditError}</div>}
+                {auditVerification && (
+                  <div className={auditVerification.valid ? 'text-sm text-green-700' : 'text-sm text-red-600'} role="status">
+                    {auditVerification.valid
+                      ? 'Audit chain is valid.'
+                      : `Audit chain verification failed at entry ${auditVerification.brokenAt ?? 'unknown'}.`}
+                  </div>
+                )}
+                {auditLoading ? (
+                  <div className="py-8 text-center" role="status">Loading audit data…</div>
+                ) : (
+                  <>
+                    <Card>
+                      <CardHeader><CardTitle>Audit Trail</CardTitle></CardHeader>
+                      <CardContent className="p-0">
+                        <Table
+                          columns={auditColumns}
+                          data={auditEntries}
+                          keyExtractor={row => row.id}
+                          emptyMessage="No audit events."
+                        />
+                      </CardContent>
+                      <div className="flex items-center justify-between p-4 text-sm">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={auditPage <= 1 || auditLoading}
+                          onClick={() => void loadAuditData(auditPage - 1, activityPage)}
+                        >
+                          Previous
+                        </Button>
+                        <span>Page {auditPage} of {auditTotalPages}</span>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={auditPage >= auditTotalPages || auditLoading}
+                          onClick={() => void loadAuditData(auditPage + 1, activityPage)}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </Card>
+                    <Card>
+                      <CardHeader><CardTitle>Account Activity</CardTitle></CardHeader>
+                      <CardContent className="p-0">
+                        <Table
+                          columns={accountActivityColumns}
+                          data={accountActivity}
+                          keyExtractor={row => row.id}
+                          emptyMessage="No account activity."
+                        />
+                      </CardContent>
+                      <div className="flex items-center justify-between p-4 text-sm">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={activityPage <= 1 || auditLoading}
+                          onClick={() => void loadAuditData(auditPage, activityPage - 1)}
+                        >
+                          Previous
+                        </Button>
+                        <span>Page {activityPage} of {activityTotalPages}</span>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={activityPage >= activityTotalPages || auditLoading}
+                          onClick={() => void loadAuditData(auditPage, activityPage + 1)}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </Card>
+                  </>
+                )}
+              </div>
             )}
           </>
         )}
