@@ -20,6 +20,45 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Importing the roster and activating accounts
+
+The production login checks staff and credential records in the configured database. It does not read passwords from a CSV at login. `data/staff-roster.csv` is the account roster; its password column is ignored. Staff need a one-time activation code before they can set their own password.
+
+The roster and activation tools use the direct owner-role database URL from `private/.env.roster`, separate from the app's `DATABASE_URL`.
+
+1. Preview the roster import (dry run; no database changes):
+
+   ```powershell
+   npm run seed:roster
+   ```
+
+2. If the printed database host is correct, apply the roster. Set `ROSTER_ACTOR_CODE` to an existing active Admin code in that database:
+
+   ```powershell
+   $env:CONFIRM_HOST = "<host printed by the dry run>"
+   $env:ROSTER_ACTOR_CODE = "PAY-001"
+   npm run seed:roster -- --apply
+   ```
+
+3. Preview activation-code issuance for the roster:
+
+   ```powershell
+   npm run issue:activation-codes -- data/staff-roster.csv
+   ```
+
+4. Confirm the target host, then issue the codes. Use an active Admin code as the audit actor. Codes are printed only after a successful apply, are single-use, and expire after seven days:
+
+   ```powershell
+   $env:CONFIRM_HOST = "<host printed by the dry run>"
+   npm run issue:activation-codes -- data/staff-roster.csv --apply --actor-code=PAY-001
+   ```
+
+   Deliver Admin and Finance Manager codes personally. Store and distribute all codes securely; they cannot be recovered after issuance.
+
+5. Each user opens `/activate`, enters their payroll number and activation code, and chooses a new password. After activation, they sign in at `/login` with that payroll number and the password they chose. A CSV password is not a login password.
+
+The roster importer updates and adds roster accounts; it does not delete database accounts absent from the CSV. Review and remove obsolete test accounts separately before production use. The retired password-based CSV importer is no longer available.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
