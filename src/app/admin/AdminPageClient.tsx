@@ -53,20 +53,26 @@ export default function AdminPageClient({
   const [auditPage, setAuditPage] = useState(1);
   const [auditTotalPages, setAuditTotalPages] = useState(1);
 
-  const loadAdminWeeklyCounts = async () => {
-    setWeeklyCountsError(null);
-    try {
-      const response = await fetch('/api/finance?action=admin-counts');
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Failed to load weekly counts');
-      setWeeklyCounts(data.counts);
-    } catch (error) {
-      setWeeklyCountsError(error instanceof Error ? error.message : 'Failed to load weekly counts');
-    }
-  };
-
   useEffect(() => {
-    void loadAdminWeeklyCounts();
+    let cancelled = false;
+
+    const loadWeeklyCounts = async () => {
+      try {
+        const response = await fetch('/api/finance?action=admin-counts');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to load weekly counts');
+        if (!cancelled) setWeeklyCounts(data.counts);
+      } catch (error) {
+        if (!cancelled) {
+          setWeeklyCountsError(error instanceof Error ? error.message : 'Failed to load weekly counts');
+        }
+      }
+    };
+
+    void loadWeeklyCounts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Create form state

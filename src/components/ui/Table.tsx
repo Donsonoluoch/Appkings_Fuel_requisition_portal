@@ -1,8 +1,8 @@
 'use client';
 
-import { HTMLAttributes, forwardRef, ReactNode } from 'react';
+import { ReactNode } from 'react';
 
-export interface Column<T> {
+export interface Column<T extends object> {
   key: string;
   header: string;
   render?: (row: T, index: number) => ReactNode;
@@ -10,7 +10,7 @@ export interface Column<T> {
   headerClassName?: string;
 }
 
-export interface TableProps<T> {
+export interface TableProps<T extends object> {
   columns: Column<T>[];
   data: T[];
   keyExtractor: (row: T) => string;
@@ -27,7 +27,7 @@ export interface TableProps<T> {
   };
 }
 
-export function Table<T>({
+export function Table<T extends object>({
   columns,
   data,
   keyExtractor,
@@ -75,7 +75,9 @@ export function Table<T>({
             >
               {columns.map((column) => (
                 <td key={column.key} className={`px-4 py-3 ${column.className || ''}`}>
-                  {column.render ? column.render(row, rowIndex) : String((row as any)[column.key])}
+                  {column.render
+                    ? column.render(row, rowIndex)
+                    : String(Object.getOwnPropertyDescriptor(row, column.key)?.value)}
                 </td>
               ))}
             </tr>

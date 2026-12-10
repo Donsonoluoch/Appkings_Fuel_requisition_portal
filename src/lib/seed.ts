@@ -98,10 +98,9 @@ function generateReference(date: Date, counter: number): string {
   return `FR-${dateStr}-${String(counter).padStart(3, '0')}`;
 }
 
-export async function seedDemoData(): Promise<void> {
+export async function seedDemoData(): Promise<number> {
   // Clear existing data first
-  const testStore = store as any;
-  testStore.setRequestsForTesting([]);
+  store.setRequestsForTesting([]);
 
   // Get week boundaries
   const now = new Date();
@@ -169,18 +168,18 @@ export async function seedDemoData(): Promise<void> {
       };
 
       // Use the internal requests array directly via test methods
-      const currentRequests = testStore.getAllRequestsForTesting();
+      const currentRequests = store.getAllRequestsForTesting();
       currentRequests.push(request);
-      testStore.setRequestsForTesting(currentRequests);
+      store.setRequestsForTesting(currentRequests);
     }
   }
 
   // Sort by submittedAt descending
-  const currentRequests = testStore.getAllRequestsForTesting();
+  const currentRequests = store.getAllRequestsForTesting();
   currentRequests.sort((a: FuelRequest, b: FuelRequest) =>
     new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
   );
-  testStore.setRequestsForTesting(currentRequests);
+  store.setRequestsForTesting(currentRequests);
 
   console.log(`Seeded ${currentRequests.length} demo requests`);
   return currentRequests.length;

@@ -30,6 +30,7 @@ export function MainLayout({
   return (
     <div className="min-h-screen bg-[#F9F8F6] dark:bg-[#1E2023] flex flex-col">
       <Header
+        key={user ? `${user.id}:${user.role}:${user.name}` : 'anonymous'}
         user={user}
         isPrototype={isPrototype}
         availableUsers={availableUsers}

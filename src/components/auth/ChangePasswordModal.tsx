@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
@@ -15,7 +14,10 @@ interface ChangePasswordModalProps {
 export default function ChangePasswordModal({ isOpen, onClose, csrfToken }: ChangePasswordModalProps) {
   if (!isOpen) return null;
 
-  const router = useRouter();
+  return <ChangePasswordForm onClose={onClose} csrfToken={csrfToken} />;
+}
+
+function ChangePasswordForm({ onClose, csrfToken }: Omit<ChangePasswordModalProps, 'isOpen'>) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');

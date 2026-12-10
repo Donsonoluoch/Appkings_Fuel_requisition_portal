@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
@@ -35,11 +35,6 @@ export function Header({
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(user);
-
-  // Sync with prop changes
-  useEffect(() => {
-    setCurrentUser(user);
-  }, [user]);
 
   const navItems = [
     { href: '/staff', label: 'My Requests', roles: ['staff', 'finance_manager', 'admin'] },

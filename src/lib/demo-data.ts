@@ -102,8 +102,7 @@ function pickStatus(): RequestStatus {
 
 export async function seedDemoData(): Promise<void> {
   // Clear existing data first
-  const testStore = store as any;
-  testStore.setRequestsForTesting([]);
+  store.setRequestsForTesting([]);
 
   // Get week boundaries
   const now = new Date();
@@ -170,16 +169,15 @@ export async function seedDemoData(): Promise<void> {
         raisedByFinance: false,
       };
 
-      testStore.getAllRequestsForTesting().push(request);
+      store.getAllRequestsForTesting().push(request);
     }
   }
 
   // Sort by submittedAt descending
-  testStore.getAllRequestsForTesting().sort((a: FuelRequest, b: FuelRequest) =>
+  store.getAllRequestsForTesting().sort((a: FuelRequest, b: FuelRequest) =>
     new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
   );
-
-  console.log(`Seeded ${testStore.getAllRequestsForTesting().length} demo requests`);
+  console.log(`Seeded ${store.getAllRequestsForTesting().length} demo requests`);
 }
 
 // Initialize demo data on module load (for prototype)

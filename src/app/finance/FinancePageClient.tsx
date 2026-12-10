@@ -47,6 +47,17 @@ interface AccountActivityEvent {
   timestamp: string;
 }
 
+type FinanceTab = 'overview' | 'tally' | 'status' | 'carryover' | 'consumption' | 'audit';
+
+const FINANCE_TABS: { id: FinanceTab; label: string }[] = [
+  { id: 'overview', label: 'Weekly Totals' },
+  { id: 'tally', label: 'Per-Staff Tally' },
+  { id: 'status', label: 'Status Board' },
+  { id: 'carryover', label: 'Carry-Over' },
+  { id: 'consumption', label: 'Consumption Report' },
+  { id: 'audit', label: 'Audit & Account Activity' },
+];
+
 export default function FinancePageClient({
   initialUser,
   initialData,
@@ -64,7 +75,8 @@ export default function FinancePageClient({
   const [statusBoard, setStatusBoard] = useState<StatusBoardColumn[]>(initialData.statusBoard);
   const [carryOver, setCarryOver] = useState<CarryOverRequest[]>(initialData.carryOver);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'tally' | 'status' | 'carryover' | 'consumption' | 'audit'>('overview');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [activeTab, setActiveTab] = useState<FinanceTab>('overview');
   const [reportStartDate, setReportStartDate] = useState(() => toEAT(new Date(initialData.weekStart)).toISOString().slice(0, 10));
   const [reportEndDate, setReportEndDate] = useState(() => toEAT(new Date(initialData.weekEnd)).toISOString().slice(0, 10));
   const [consumptionReport, setConsumptionReport] = useState<ConsumptionReport | null>(null);
@@ -82,37 +94,43 @@ export default function FinancePageClient({
   const [auditVerification, setAuditVerification] = useState<{ valid: boolean; brokenAt?: number } | null>(null);
 
   // Load data when week changes
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [totalsRes, tallyRes, statusRes, carryOverRes] = await Promise.all([
-        fetch(`/api/finance?week=${weekStart}&action=totals`),
-        fetch(`/api/finance?week=${weekStart}&action=tally`),
-        fetch(`/api/finance?week=${weekStart}&action=status-board`),
-        fetch(`/api/finance?week=${weekStart}&action=carry-over`),
-      ]);
-
-      const [totalsData, tallyData, statusData, carryOverData] = await Promise.all([
-        totalsRes.json(),
-        tallyRes.json(),
-        statusRes.json(),
-        carryOverRes.json(),
-      ]);
-
-      setTotals(totalsData.totals);
-      setTally(tallyData.tally);
-      setStatusBoard(statusData.statusBoard);
-      setCarryOver(carryOverData.carryOver);
-    } catch (error) {
-      console.error('Failed to load finance data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadData();
-  }, [weekStart]);
+    let cancelled = false;
+
+    const loadData = async () => {
+      try {
+        const [totalsRes, tallyRes, statusRes, carryOverRes] = await Promise.all([
+          fetch(`/api/finance?week=${weekStart}&action=totals`),
+          fetch(`/api/finance?week=${weekStart}&action=tally`),
+          fetch(`/api/finance?week=${weekStart}&action=status-board`),
+          fetch(`/api/finance?week=${weekStart}&action=carry-over`),
+        ]);
+
+        const [totalsData, tallyData, statusData, carryOverData] = await Promise.all([
+          totalsRes.json(),
+          tallyRes.json(),
+          statusRes.json(),
+          carryOverRes.json(),
+        ]);
+
+        if (!cancelled) {
+          setTotals(totalsData.totals);
+          setTally(tallyData.tally);
+          setStatusBoard(statusData.statusBoard);
+          setCarryOver(carryOverData.carryOver);
+        }
+      } catch (error) {
+        if (!cancelled) console.error('Failed to load finance data:', error);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void loadData();
+    return () => {
+      cancelled = true;
+    };
+  }, [weekStart, refreshKey]);
 
   const handleWeekChange = (direction: 'prev' | 'next' | 'current') => {
     const current = new Date(weekStart);
@@ -129,6 +147,7 @@ export default function FinancePageClient({
       current.setUTCHours(0, 0, 0, 0);
     }
     const newWeekStart = new Date(current.getTime() - 3 * 60 * 60 * 1000).toISOString();
+    setLoading(true);
     setWeekStart(newWeekStart);
   };
 
@@ -265,7 +284,8 @@ export default function FinancePageClient({
       }
 
       // Refresh data
-      loadData();
+      setLoading(true);
+      setRefreshKey((current) => current + 1);
     } catch (error) {
       console.error('Advance failed:', error);
       alert('Failed to advance status');
@@ -466,18 +486,11 @@ export default function FinancePageClient({
 
         {/* Tab navigation */}
         <div className="flex gap-1 mb-6 border-b border-[#E5E5E5] dark:border-[#26292D] overflow-x-auto">
-          {[
-            { id: 'overview', label: 'Weekly Totals' },
-            { id: 'tally', label: 'Per-Staff Tally' },
-            { id: 'status', label: 'Status Board' },
-            { id: 'carryover', label: 'Carry-Over' },
-            { id: 'consumption', label: 'Consumption Report' },
-            { id: 'audit', label: 'Audit & Account Activity' },
-          ].map((tab) => (
+          {FINANCE_TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => {
-                setActiveTab(tab.id as any);
+                setActiveTab(tab.id);
                 if (tab.id === 'audit') void loadAuditData();
               }}
               className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
