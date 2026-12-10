@@ -12,7 +12,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const metadataBase = new URL(
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"
+);
+
 export const metadata: Metadata = {
+  metadataBase,
   title: "AppKINGS Fuel Requisition Portal",
   description: "Fuel requisition and weekly tally portal for AppKINGS Solutions staff and finance team",
   keywords: ["fuel", "requisition", "fleet", "management", "AppKINGS"],
@@ -42,7 +47,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
         <meta name="color-scheme" content="light dark" />
       </head>
       <body className="min-h-full flex flex-col bg-[#F9F8F6] dark:bg-[#1E2023] text-[#1E2023] dark:text-[#F9F8F6]">
