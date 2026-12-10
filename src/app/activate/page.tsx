@@ -85,7 +85,7 @@ export default function ActivatePage() {
               type="text"
               value={payrollNumber}
               onChange={(e) => setPayrollNumber(e.target.value)}
-              placeholder="PFN ASL - P001"
+              placeholder="ASL-PF001"
               autoComplete="username"
               required
               disabled={loading}

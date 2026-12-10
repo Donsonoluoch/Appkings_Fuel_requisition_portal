@@ -188,7 +188,7 @@ async function main() {
       })
       previousHash = hash
     }
-  })
+  }, { maxWait: 10_000, timeout: 60_000 })
 
   console.log(`Reset and roster seed completed for ${host}/${databaseName}.`)
   console.log('No passwords, credentials, sessions, or activation codes were created.')

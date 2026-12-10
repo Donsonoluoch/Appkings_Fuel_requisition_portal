@@ -72,7 +72,7 @@ export default function LoginPage() {
               type="text"
               value={payrollNumber}
               onChange={(e) => setPayrollNumber(e.target.value)}
-              placeholder="PAY-001"
+              placeholder="ASL-PF001"
               autoComplete="username"
               required
               disabled={loading}

@@ -50,4 +50,4 @@ steering-prompt-authentication.md
 .neon
 *.csv
 data
-.txt
+activation_codes.txt

@@ -274,7 +274,7 @@ async function main() {
       })
       previousHash = hash
     }
-  })
+  }, { maxWait: 10_000, timeout: 60_000 })
 
   // ---- Output the codes (ONLY TIME THEY ARE SHOWN) ----
   console.log('')
