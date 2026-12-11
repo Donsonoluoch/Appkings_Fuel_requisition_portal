@@ -30,6 +30,7 @@ const finance: User = { id: '00000000-0000-4000-8000-000000000004', name: 'Finan
 
 function requestRecord(overrides: Partial<{
   id: string;
+  staffId: string;
   status: string;
   version: number;
   processedAt: Date | null;
@@ -40,6 +41,8 @@ function requestRecord(overrides: Partial<{
   closedAt: Date | null;
   closedById: string | null;
   closeNote: string | null;
+  raisedByFinance: boolean;
+  selfProcessed: boolean;
 }> = {}) {
   return {
     id: '00000000-0000-4000-8000-000000000003',
@@ -186,6 +189,46 @@ describe('Database-backed Store', () => {
     }));
     expect(result.request?.status).toBe('Processed');
     expect(prismaMock.auditEvent.create).toHaveBeenCalledOnce();
+  });
+
+  it('records when Admin processes a Finance Manager requisition', async () => {
+    const financeRequest = requestRecord({
+      staffId: finance.id,
+      raisedByFinance: true,
+    });
+    const updated = requestRecord({
+      staffId: finance.id,
+      raisedByFinance: true,
+      status: 'Processed',
+      version: 2,
+      processedAt: new Date('2026-12-09T09:00:00.000Z'),
+      processedById: admin.id,
+      processingRef: 'FM-REF-001',
+      litresReleased: 48,
+      selfProcessed: true,
+    });
+    prismaMock.fuelRequest.findUnique
+      .mockResolvedValueOnce(financeRequest)
+      .mockResolvedValueOnce(updated)
+      .mockResolvedValueOnce({ id: financeRequest.id, staffId: finance.id });
+    prismaMock.fuelRequest.findFirst.mockResolvedValue(null);
+    prismaMock.fuelRequest.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.auditEvent.findFirst.mockResolvedValue(null);
+    prismaMock.auditEvent.create.mockResolvedValue({});
+
+    await store.markProcessed(admin, {
+      requestId: financeRequest.id,
+      expectedStatus: 'Requested',
+      expectedVersion: 1,
+      processingRef: 'FM-REF-001',
+      litresReleased: 48,
+    });
+
+    expect(prismaMock.auditEvent.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        meta: { raisedByFinance: true, selfProcessed: true },
+      }),
+    }));
   });
 
   it('does not allow Admin to release more fuel than requested on their own request', async () => {

@@ -37,6 +37,7 @@ import { toEAT, fromEAT, getWeekBoundsEAT } from './date-utils';
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '@/generated/prisma/client';
 import { issueActivationCode, prisma } from './auth';
+import { normalizePayrollNumber } from './auth-utils';
 
 // ============================================
 // Utility functions
@@ -385,6 +386,10 @@ export class Store {
       requestId: updatedRequest.id, actorId: actor.id, actorName: actor.name,
       action: 'REQUEST_PROCESSED', fromStatus: 'Requested', toStatus: 'Processed',
       processingRef: updatedRequest.processingRef, litresReleased: updatedRequest.litresReleased,
+      meta: {
+        raisedByFinance: updatedRequest.raisedByFinance,
+        selfProcessed: updatedRequest.selfProcessed,
+      },
     }, actor.role);
     return { request: updatedRequest };
   }
@@ -1125,9 +1130,13 @@ export class Store {
     if (!permission.allowed) {
       throw new Error(permission.reason ?? 'Not authorized to manage staff');
     }
+    const normalizedCode = normalizePayrollNumber(staff.code);
+    if (!normalizedCode.valid || !normalizedCode.canonical) {
+      throw new Error('Payroll number must use the ASL-PF001 format');
+    }
 
     const record = await prisma.staff.create({
-      data: { code: staff.code, name: staff.name, role: 'STAFF', isActive: staff.isActive },
+      data: { code: normalizedCode.canonical, name: staff.name, role: 'STAFF', isActive: staff.isActive },
     });
     const newStaff = mapStaff(record);
     await this.appendAudit({

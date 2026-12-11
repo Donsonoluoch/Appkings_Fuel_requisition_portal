@@ -8,6 +8,7 @@ import { Badge, GenericBadge } from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Table, Column } from '@/components/ui/Table';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { FuelRequestForm } from '@/components/requests/FuelRequestForm';
 import type { AdminWeeklyCounts, AuditEntry, FuelRequest, PaginatedResult, User, StaffMember } from '@/types';
 
 interface AdminPageClientProps {
@@ -38,7 +39,7 @@ export default function AdminPageClient({
   const [weeklyCounts, setWeeklyCounts] = useState<AdminWeeklyCounts | null>(null);
   const [weeklyCountsError, setWeeklyCountsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'requests' | 'list' | 'create' | 'audit'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'submit' | 'list' | 'create' | 'audit'>('requests');
   const [processingRequest, setProcessingRequest] = useState<FuelRequest | null>(null);
   const [processingForm, setProcessingForm] = useState({ processingRef: '', litresReleased: '' });
   const [processingError, setProcessingError] = useState<string | null>(null);
@@ -97,8 +98,8 @@ export default function AdminPageClient({
 
     if (!createForm.code.trim()) {
       newErrors.code = 'Staff code is required';
-    } else if (!/^PAY-\d{3}$/i.test(createForm.code.trim())) {
-      newErrors.code = 'Code must use the PAY-001 format.';
+    } else if (!/^ASL-PF\d{3}$/i.test(createForm.code.trim())) {
+      newErrors.code = 'Code must use the ASL-PF001 format.';
     }
 
     if (!createForm.name.trim()) {
@@ -551,6 +552,16 @@ export default function AdminPageClient({
             Requests ({requests.items.filter(request => request.status === 'Requested' && !request.closedKind).length} pending)
           </button>
           <button
+            onClick={() => setActiveTab('submit')}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === 'submit'
+                ? 'border-[#B5441F] text-[#B5441F]'
+                : 'border-transparent text-[#888] dark:text-[#666] hover:text-[#1E2023] dark:hover:text-white'
+            }`}
+          >
+            New Requisition
+          </button>
+          <button
             onClick={() => setActiveTab('list')}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === 'list'
@@ -719,6 +730,20 @@ export default function AdminPageClient({
           </div>
         )}
 
+        {activeTab === 'submit' && (
+          <div className="max-w-2xl">
+            <FuelRequestForm
+              onCreated={request => {
+                setRequests(previous => ({
+                  ...previous,
+                  items: [request, ...previous.items],
+                  total: previous.total + 1,
+                }));
+              }}
+            />
+          </div>
+        )}
+
         {activeTab === 'list' && (
           <Card>
             <CardHeader>
@@ -754,7 +779,7 @@ export default function AdminPageClient({
                       label="Staff Code *"
                       value={createForm.code}
                       onChange={(e) => handleInputChange('code', e.target.value)}
-                      placeholder="e.g., PAY-001"
+                      placeholder="e.g., ASL-PF001"
                       error={createErrors.code}
                       className="text-uppercase"
                     />

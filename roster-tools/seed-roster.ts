@@ -78,7 +78,7 @@ async function main() {
     const flags = flagsCol >= 0 ? (r[flagsCol] ?? '').trim() : ''
     const isActive = isActiveCol < 0 || (r[isActiveCol] ?? 'true').trim().toLowerCase() !== 'false'
 
-    if (!code) problems.push(`line ${line}: payroll ID "${raw}" must be PAY-001, ASL-PF001, or PFN ASL - P001`)
+    if (!code) problems.push(`line ${line}: payroll ID "${raw}" must use ASL-PF001 format`)
     else if (code.startsWith('DEMO-')) problems.push(`line ${line}: demo IDs are not allowed in a real roster`)
     else if (codes.has(code)) problems.push(`line ${line}: duplicate ID ${code}`)
     if (!name || name.length > 120) problems.push(`line ${line}: name is empty or longer than 120 characters`)
@@ -188,7 +188,7 @@ async function main() {
         } })
       } else {
         const cur = existing.get(r.code)!
-        await tx.staff.update({ where: { code: r.code }, data: r })
+        await tx.staff.update({ where: { id: cur.id }, data: r })
         await tx.auditEvent.create({
           data: {
             action: 'STAFF_UPDATED',

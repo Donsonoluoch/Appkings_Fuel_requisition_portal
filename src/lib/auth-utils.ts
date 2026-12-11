@@ -14,32 +14,32 @@ import { createHash, randomBytes } from 'node:crypto';
  * Normalizes a payroll number to canonical form.
  * Accepts three formats (case-insensitive):
  *   1. "PFN ASL - P001" (legacy format)
- *   2. "PAY-001" (current format from CSV/Excel)
+ *   2. "PAY-001" (legacy format accepted for compatibility)
  *   3. "ASL-PF001" (HR roster format)
  * Returns { valid: true, canonical: string } or { valid: false }
- * Canonical form is the format stored in the database (PAY-XXX).
+ * Canonical form is the format stored in the database (ASL-PFXXX).
  */
 export function normalizePayrollNumber(input: string): { valid: boolean; canonical?: string } {
   const trimmed = input.trim();
 
-  // Format 1: PAY-XXX (current format from CSV)
+  // Legacy format: PAY-XXX
   const payMatch = trimmed.match(/^PAY-?(\d{3})$/i);
   if (payMatch) {
     const num = payMatch[1].padStart(3, '0');
-    return { valid: true, canonical: `PAY-${num}` };
+    return { valid: true, canonical: `ASL-PF${num}` };
   }
 
   // Format 2: ASL-PFXXX (HR roster format)
   const aslMatch = trimmed.match(/^ASL\s*-\s*PF(\d{3})$/i);
   if (aslMatch) {
-    return { valid: true, canonical: `PAY-${aslMatch[1]}` };
+    return { valid: true, canonical: `ASL-PF${aslMatch[1]}` };
   }
 
   // Format 3: PFN ASL - PXXX (legacy format)
   const legacyMatch = trimmed.match(/^PFN\s*ASL\s*-?\s*P(\d{3})$/i);
   if (legacyMatch) {
     const num = legacyMatch[1].padStart(3, '0');
-    return { valid: true, canonical: `PAY-${num}` };
+    return { valid: true, canonical: `ASL-PF${num}` };
   }
 
   return { valid: false };

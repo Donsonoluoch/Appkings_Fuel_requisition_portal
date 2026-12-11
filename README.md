@@ -22,7 +22,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Importing the roster and activating accounts
 
-The production login checks staff and credential records in the configured database. It does not read passwords from a CSV at login. `data/staff-roster.csv` is the account roster; its password column is ignored. Blank role cells default to `STAFF`. The roster importer accepts `PFN ASL - P001` and `ASL-PF001`, canonicalizes them to `PAY-001` in the database, and login accepts all three formats. Staff need a one-time activation code before they can set their own password.
+The production login checks staff and credential records in the configured database. It does not read passwords from a CSV at login. `data/staff-roster.csv` is the account roster; its password column is ignored. Blank role cells default to `STAFF`. The roster importer accepts `ASL-PF001`, `PAY-001`, and `PFN ASL - P001`, canonicalizes all of them to `ASL-PF001` in the database, and login accepts all three formats. Existing `ASL-PFXXX` records remain unchanged; legacy `PAY-XXX` records are migrated to `ASL-PFXXX` when the roster is applied. Staff need a one-time activation code before they can set their own password.
 
 The roster and activation tools use the direct owner-role database URL from `private/.env.roster`, separate from the app's `DATABASE_URL`.
 
@@ -36,7 +36,7 @@ The roster and activation tools use the direct owner-role database URL from `pri
 
    ```powershell
    $env:CONFIRM_HOST = "<host printed by the dry run>"
-   $env:ROSTER_ACTOR_CODE = "PAY-001"
+   $env:ROSTER_ACTOR_CODE = "ASL-PF001"
    npm run seed:roster -- --apply
    ```
 
@@ -50,7 +50,7 @@ The roster and activation tools use the direct owner-role database URL from `pri
 
    ```powershell
    $env:CONFIRM_HOST = "<host printed by the dry run>"
-   npm run issue:activation-codes -- data/staff-roster.csv --apply --actor-code=PAY-001
+   npm run issue:activation-codes -- data/staff-roster.csv --apply --actor-code=ASL-PF001
    ```
 
    Deliver Admin and Finance Manager codes personally. Store and distribute all codes securely; they cannot be recovered after issuance.
@@ -87,12 +87,12 @@ Use this only when intentionally erasing **all application data** while keeping 
 
    The transaction clears all six current application tables and seeds the roster. If any database write fails, the transaction rolls back. The previous audit chain is erased; a new audit trail begins with the roster-bootstrap events.
 
-5. Issue activation codes as a separate step. Verify the same host is printed, then apply with the canonical payroll number of the roster's Admin as the audit actor (replace `PAY-001` below if the Admin has a different payroll number):
+5. Issue activation codes as a separate step. Verify the same host is printed, then apply with the canonical payroll number of the roster's Admin as the audit actor (replace `ASL-PF001` below if the Admin has a different payroll number):
 
    ```powershell
    npm run issue:activation-codes -- data/staff-roster.csv
    $env:CONFIRM_HOST = "<exact production host printed by the activation-code dry run>"
-   npm run issue:activation-codes -- data/staff-roster.csv --apply --actor-code=PAY-001
+   npm run issue:activation-codes -- data/staff-roster.csv --apply --actor-code=ASL-PF001
    ```
 
    Codes are printed once. Save and deliver them securely; Admin and Finance Manager codes should be handed out personally. Users then activate at `/activate`, set their own passwords, and log in at `/login`.

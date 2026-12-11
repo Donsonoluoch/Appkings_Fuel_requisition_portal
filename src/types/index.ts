@@ -352,7 +352,7 @@ export interface PaginatedResult<T> {
 }
 
 export interface CreateStaffInput {
-  code: string; // PFN ASL - P001 format
+  code: string; // ASL-PF001 format
   name: string;
   role: 'staff'; // Admin can only create STAFF
 }

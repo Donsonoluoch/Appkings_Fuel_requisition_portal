@@ -15,7 +15,7 @@
  * Names and roles (when supplied) must match existing staff exactly. The owner must
  * personally deliver ADMIN and FINANCE_MANAGER activation codes.
  * Optional: --expiry-days 7 (default 7 for bulk, max 7 per spec)
- * Optional: --actor-code PAY-001 (legacy PFN ASL - P001 format is also accepted)
+ * Optional: --actor-code ASL-PF001 (legacy formats are also accepted)
  *
  * Connection: private/.env.roster holds ROSTER_DATABASE_URL, the direct (non-pooled) owner-role string
  * for the target Neon branch. Never put this in .env.local or any file the app reads.
@@ -48,7 +48,7 @@ async function main() {
   const actorCode = args.find(a => a.startsWith('--actor-code='))?.split('=')[1]
 
   if (!file || file.startsWith('--')) {
-    console.error('Usage: npx tsx roster-tools/issue-activation-codes.ts <activation-roster.csv> [--apply] [--expiry-days 7] [--actor-code PAY-001]')
+    console.error('Usage: npx tsx roster-tools/issue-activation-codes.ts <activation-roster.csv> [--apply] [--expiry-days 7] [--actor-code ASL-PF001]')
     process.exit(1)
   }
 
@@ -85,7 +85,7 @@ async function main() {
     const rawRole = roleCol < 0 ? undefined : (r[roleCol] ?? '')
     const role = rawRole === undefined ? undefined : parseRole(rawRole)
 
-    if (!code) problems.push(`line ${line}: payroll ID "${raw}" must be PAY-001, ASL-PF001, or PFN ASL - P001`)
+    if (!code) problems.push(`line ${line}: payroll ID "${raw}" must use ASL-PF001 format`)
     if (rawRole !== undefined && !role) problems.push(`line ${line}: role must be STAFF, ADMIN, FINANCE_MANAGER, or blank for STAFF`)
     if (code && codes.has(code)) problems.push(`line ${line}: duplicate ID ${code}`)
     if (!name || name.length > 120) problems.push(`line ${line}: name is empty or longer than 120 characters`)
@@ -130,7 +130,7 @@ async function main() {
   if (actorCode) {
     const parsedActorCode = parseId(actorCode)
     if (!parsedActorCode) {
-      console.error(`Actor code "${actorCode}" must be PAY-001 or PFN ASL - P001`)
+      console.error(`Actor code "${actorCode}" must use ASL-PF001 format`)
       process.exit(1)
     }
     const actorStaff = await prisma.staff.findUnique({ where: { code: parsedActorCode } })

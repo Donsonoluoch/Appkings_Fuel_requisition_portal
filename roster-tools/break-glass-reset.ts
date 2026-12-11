@@ -13,10 +13,10 @@
  * 5. Sends notification (placeholder - integrate with your notification system)
  *
  * Usage:
- *   npx tsx roster-tools/break-glass-reset.ts --target-code "PAY-001" --actor-code-1 "PAY-002" --actor-code-2 "PAY-003" --apply
+ *   npx tsx roster-tools/break-glass-reset.ts --target-code "ASL-PF001" --actor-code-1 "ASL-PF002" --actor-code-2 "ASL-PF003" --apply
  *
  * Dry run (default):
- *   npx tsx roster-tools/break-glass-reset.ts --target-code "PAY-001" --actor-code-1 "PAY-002" --actor-code-2 "PAY-003"
+ *   npx tsx roster-tools/break-glass-reset.ts --target-code "ASL-PF001" --actor-code-1 "ASL-PF002" --actor-code-2 "ASL-PF003"
  *
  * Connection: private/.env.roster holds ROSTER_DATABASE_URL (direct, owner-role connection string).
  * This file and its output must be treated as HIGHLY SENSITIVE.
@@ -53,7 +53,7 @@ async function main() {
   const reason = getArg('reason') ?? 'Break-glass reset: no other ADMIN available'
 
   if (!targetCodeRaw || !actorCode1Raw || !actorCode2Raw) {
-    console.error('Usage: npx tsx roster-tools/break-glass-reset.ts --target-code "PAY-001" --actor-code-1 "PAY-002" --actor-code-2 "PAY-003" [--reason "..."] [--apply]')
+    console.error('Usage: npx tsx roster-tools/break-glass-reset.ts --target-code "ASL-PF001" --actor-code-1 "ASL-PF002" --actor-code-2 "ASL-PF003" [--reason "..."] [--apply]')
     process.exit(1)
   }
 
@@ -68,7 +68,7 @@ async function main() {
   const actorCode2 = parseId(actorCode2Raw)
 
   if (!targetCode || !actorCode1 || !actorCode2) {
-    console.error('Payroll codes must be PAY-001 or PFN ASL - P001')
+    console.error('Payroll codes must use ASL-PF001 format')
     process.exit(1)
   }
 

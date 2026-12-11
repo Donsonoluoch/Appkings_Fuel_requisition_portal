@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { parseId, parseRole } from '../../roster-tools/roster-lib';
 
 describe('roster payroll ID normalization', () => {
-  it('keeps current PAY IDs in the canonical database format', () => {
-    expect(parseId('pay001')).toBe('PAY-001');
+  it('converts legacy PAY IDs to the canonical ASL-PF format', () => {
+    expect(parseId('pay001')).toBe('ASL-PF001');
   });
 
-  it('converts legacy payroll IDs to the canonical PAY format', () => {
-    expect(parseId('PFN ASL - P001')).toBe('PAY-001');
-    expect(parseId('ASL-PF001')).toBe('PAY-001');
+  it('preserves ASL-PF IDs and converts legacy PFN IDs', () => {
+    expect(parseId('PFN ASL - P001')).toBe('ASL-PF001');
+    expect(parseId('ASL-PF001')).toBe('ASL-PF001');
   });
 
   it('rejects malformed payroll IDs', () => {

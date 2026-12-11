@@ -48,14 +48,14 @@ export const clean = (s: string) =>
 export const keyOf = (s: string) =>
   clean(s).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim()
 
-/** Normalizes current and legacy payroll IDs to the canonical PAY-001 database code. */
+/** Normalizes current and legacy payroll IDs to the canonical ASL-PF001 database code. */
 export function parseId(raw: string): string | null {
   const payMatch = /^\s*PAY-?(\d{3})\s*$/i.exec(raw ?? '')
-  if (payMatch) return `PAY-${payMatch[1]}`
+  if (payMatch) return `ASL-PF${payMatch[1]}`
   const aslMatch = /^\s*ASL\s*-\s*PF(\d{3})\s*$/i.exec(raw ?? '')
-  if (aslMatch) return `PAY-${aslMatch[1]}`
+  if (aslMatch) return `ASL-PF${aslMatch[1]}`
   const m = /^\s*PFN\s*ASL\s*-?\s*P(\d{3})\s*$/i.exec(raw ?? '')
-  return m ? `PAY-${m[1]}` : null
+  return m ? `ASL-PF${m[1]}` : null
 }
 
 export type RosterRole = 'STAFF' | 'ADMIN' | 'FINANCE_MANAGER'

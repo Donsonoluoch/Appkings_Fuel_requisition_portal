@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Table, Column } from '@/components/ui/Table';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { FuelRequestForm } from '@/components/requests/FuelRequestForm';
 import type {
   ConsumptionReport,
   ConsumptionRow,
@@ -47,10 +48,11 @@ interface AccountActivityEvent {
   timestamp: string;
 }
 
-type FinanceTab = 'overview' | 'tally' | 'status' | 'carryover' | 'consumption' | 'audit';
+type FinanceTab = 'overview' | 'submit' | 'tally' | 'status' | 'carryover' | 'consumption' | 'audit';
 
 const FINANCE_TABS: { id: FinanceTab; label: string }[] = [
   { id: 'overview', label: 'Weekly Totals' },
+  { id: 'submit', label: 'New Requisition' },
   { id: 'tally', label: 'Per-Staff Tally' },
   { id: 'status', label: 'Status Board' },
   { id: 'carryover', label: 'Carry-Over' },
@@ -332,6 +334,13 @@ export default function FinancePageClient({
     { key: 'action', header: 'Action' },
     { key: 'outcome', header: 'Outcome' },
     { key: 'requestId', header: 'Request / Resource' },
+    {
+      key: 'context',
+      header: 'Context',
+      render: row => row.meta?.raisedByFinance
+        ? row.meta.selfProcessed ? 'Finance-raised · self-processed' : 'Finance-raised'
+        : row.selfAction ? 'Self-action' : '—',
+    },
   ];
 
   const accountActivityColumns: Column<AccountActivityEvent>[] = [
@@ -539,6 +548,17 @@ export default function FinancePageClient({
                     <p className="text-3xl font-bold text-[#1E2023] dark:text-white mt-1">{totals.totalKm > 0 ? totals.overallLkm.toFixed(3) : 'N/A'}</p>
                   </CardContent>
                 </Card>
+              </div>
+            )}
+
+            {activeTab === 'submit' && (
+              <div className="max-w-2xl">
+                <FuelRequestForm
+                  onCreated={() => {
+                    setLoading(true);
+                    setRefreshKey(current => current + 1);
+                  }}
+                />
               </div>
             )}
 

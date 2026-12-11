@@ -20,29 +20,33 @@ describe('auth-utils', () => {
     it('normalizes lowercase with dashes', () => {
       const result = normalizePayrollNumber('pfn asl-p001');
       expect(result.valid).toBe(true);
-      expect(result.canonical).toBe('PAY-001');
+      expect(result.canonical).toBe('ASL-PF001');
     });
 
     it('normalizes uppercase with spaces', () => {
       const result = normalizePayrollNumber('PFN ASL - P001');
       expect(result.valid).toBe(true);
-      expect(result.canonical).toBe('PAY-001');
+      expect(result.canonical).toBe('ASL-PF001');
     });
 
     it('normalizes without dashes', () => {
       const result = normalizePayrollNumber('PFN ASL P001');
       expect(result.valid).toBe(true);
-      expect(result.canonical).toBe('PAY-001');
+      expect(result.canonical).toBe('ASL-PF001');
     });
 
     it('normalizes mixed case and spacing', () => {
       const result = normalizePayrollNumber('  pFn  AsL  p123  ');
       expect(result.valid).toBe(true);
-      expect(result.canonical).toBe('PAY-123');
+      expect(result.canonical).toBe('ASL-PF123');
     });
 
     it('normalizes the ASL-PF HR roster format', () => {
-      expect(normalizePayrollNumber('ASL-PF001')).toEqual({ valid: true, canonical: 'PAY-001' });
+      expect(normalizePayrollNumber('ASL-PF001')).toEqual({ valid: true, canonical: 'ASL-PF001' });
+    });
+
+    it('accepts legacy PAY format without returning it as canonical', () => {
+      expect(normalizePayrollNumber('PAY-001')).toEqual({ valid: true, canonical: 'ASL-PF001' });
     });
 
     it('rejects invalid format', () => {
