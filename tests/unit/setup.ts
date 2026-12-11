@@ -6,6 +6,7 @@ vi.mock('@/generated/prisma/client', () => {
   const mockPrisma = {
     staff: {
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock('@/generated/prisma/client', () => {
       findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      upsert: vi.fn(),
       delete: vi.fn(),
       deleteMany: vi.fn(),
     },

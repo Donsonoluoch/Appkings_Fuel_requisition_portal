@@ -184,6 +184,18 @@ function getAccountState(credential: { passwordHash: string | null; lockedUntil:
   return 'active';
 }
 
+function getStoredPayrollCandidates(canonical: string): string[] {
+  const match = /^ASL-PF(\d{3})$/i.exec(canonical);
+  if (!match) return [canonical];
+
+  const suffix = match[1];
+  return [
+    `ASL-PF${suffix}`,
+    `PAY-${suffix}`,
+    `PFN ASL - P${suffix}`,
+  ];
+}
+
 // ============================================
 // Login
 // ============================================
@@ -204,8 +216,8 @@ export async function login(input: LoginInput, ip: string): Promise<{ success: b
   }
 
   // Look up account
-  const staff = await prisma.staff.findUnique({
-    where: { code: normalized.canonical },
+  const staff = await prisma.staff.findFirst({
+    where: { code: { in: getStoredPayrollCandidates(normalized.canonical!) } },
     include: { credential: true },
   });
 
@@ -387,7 +399,9 @@ export async function activate(input: ActivateInput, ip: string): Promise<{ succ
   }
 
   // Validate password
-  const staff = await prisma.staff.findUnique({ where: { code: normalized.canonical } });
+  const staff = await prisma.staff.findFirst({
+    where: { code: { in: getStoredPayrollCandidates(normalized.canonical!) } },
+  });
   if (!staff) {
     await dummyArgon2Verify();
     return { success: false, error: 'Payroll number or activation code not recognised or expired', status: 401 };
