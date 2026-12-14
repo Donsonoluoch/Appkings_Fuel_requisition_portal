@@ -9,17 +9,18 @@
  *   npx tsx roster-tools/seed-roster.ts data/staff-roster.csv
  * To write:
  *   CONFIRM_HOST=<database host shown by the dry run> npx tsx roster-tools/seed-roster.ts data/staff-roster.csv --apply
+ * For role-only updates, add --roles-only to either command.
  *
  * Connection: private/.env.roster holds ROSTER_DATABASE_URL, the direct (non-pooled) owner-role string
  * for the target Neon branch. Never put this in .env.local or any file the app reads.
  * Needs the Role enum to include ADMIN (see the three-actor change request).
  */
 import { readFileSync } from 'node:fs'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { config } from 'dotenv'
 import { PrismaNeon } from '@prisma/adapter-neon'
 import { PrismaClient } from '../src/generated/prisma/client'
-import { parseCsv, parseId, parseRole, clean, unsafe } from './roster-lib'
+import { parseCsv, parseId, parseRole, clean, unsafe, planRoleChanges } from './roster-lib'
 
 // The owner-role connection lives in a gitignored file, separate from the app's .env files,
 // so the app (and anyone or anything working on it) never needs to see it.
@@ -40,6 +41,7 @@ async function main() {
   const args = process.argv.slice(2)
   const file = args[0]
   const apply = args.includes('--apply')
+  const rolesOnly = args.includes('--roles-only')
   if (!file || file.startsWith('--')) {
     console.error('Usage: npx tsx roster-tools/seed-roster.ts <roster.csv> [--apply]')
     process.exit(1)
@@ -155,6 +157,114 @@ async function main() {
     return { r, kind: changed ? ('update' as const) : ('same' as const) }
   })
   const n = (k: string) => plan.filter((p) => p.kind === k).length
+
+  if (rolesOnly) {
+    const missingCodes = rows.filter((row) => !existing.has(row.code)).map((row) => row.code)
+    if (missingCodes.length > 0) {
+      console.error(`Role-only update requires existing staff records. Missing: ${missingCodes.join(', ')}`)
+      process.exit(1)
+    }
+
+    const currentRoles = new Map([...existing].map(([code, staff]) => [code, staff.role]))
+    const roleChanges = planRoleChanges(rows, currentRoles)
+    const activeAdmins = existingRecords.filter((staff) => staff.isActive && staff.role === 'ADMIN')
+    if (activeAdmins.length !== 1) {
+      console.error(`Role-only update requires exactly one current active ADMIN (found ${activeAdmins.length}).`)
+      process.exit(1)
+    }
+    const requestedAdmin = rows.find((row) => row.role === 'ADMIN' && row.isActive)
+    const requestedAdminRecord = requestedAdmin ? existing.get(requestedAdmin.code) : undefined
+    if (!requestedAdminRecord?.isActive) {
+      console.error('Role-only update requires the requested ADMIN account to already be active.')
+      process.exit(1)
+    }
+
+    const roleAfter = new Map(roleChanges.map((change) => [
+      existing.get(change.code)!.id,
+      change.roleTo,
+    ]))
+    const activeAdminCountAfter = existingRecords.filter((staff) =>
+      staff.isActive && (roleAfter.get(staff.id) ?? staff.role) === 'ADMIN'
+    ).length
+    if (activeAdminCountAfter !== 1) {
+      console.error(`Role-only update would leave ${activeAdminCountAfter} active ADMIN accounts; refusing to continue.`)
+      process.exit(1)
+    }
+
+    console.log(`Target database host: ${host}`)
+    console.log(`Role-only plan: ${roleChanges.length} role change${roleChanges.length === 1 ? '' : 's'}; all other staff fields will remain unchanged.`)
+    for (const change of roleChanges) {
+      console.log(` update ${change.code}: role ${change.roleFrom} -> ${change.roleTo}`)
+    }
+
+    if (!apply) { console.log('Dry run only. Nothing was written.'); return }
+    if (process.env.CONFIRM_HOST !== host) {
+      console.error(`Refusing to write. Set CONFIRM_HOST=${host} to confirm this is the right database.`)
+      process.exit(1)
+    }
+    const actorCode = process.env.ROSTER_ACTOR_CODE
+    const actor = actorCode ? existing.get(parseId(actorCode) ?? actorCode) : undefined
+    if (!actor || !actor.isActive || actor.role !== 'ADMIN') {
+      console.error('Refusing to write. Set ROSTER_ACTOR_CODE to the code of an existing active ADMIN staff member.')
+      process.exit(1)
+    }
+
+    const changes = roleChanges.map((change) => ({
+      ...change,
+      staffId: existing.get(change.code)!.id,
+    })).sort((a, b) => Number(b.roleTo === 'ADMIN') - Number(a.roleTo === 'ADMIN'))
+
+    await prisma.$transaction(async (tx) => {
+      const currentAdmin = await tx.staff.findMany({
+        where: { role: 'ADMIN', isActive: true },
+        select: { id: true },
+      })
+      if (currentAdmin.length !== 1 || currentAdmin[0].id !== actor.id) {
+        throw new Error('Active admin changed after the dry run. No role changes were applied.')
+      }
+
+      const previous = await tx.auditEvent.findFirst({
+        where: { hash: { not: null } },
+        orderBy: [{ timestamp: 'desc' }, { id: 'desc' }],
+        select: { hash: true },
+      })
+      let previousHash = previous?.hash ?? null
+      const auditStart = Date.now()
+
+      for (const [index, change] of changes.entries()) {
+        const updated = await tx.staff.updateMany({
+          where: { id: change.staffId, role: change.roleFrom, isActive: true },
+          data: { role: change.roleTo },
+        })
+        if (updated.count !== 1) {
+          throw new Error(`Staff role changed after the dry run for ${change.code}. No role changes were applied.`)
+        }
+
+        const timestamp = new Date(auditStart + index)
+        const hash = createHash('sha256')
+          .update(`${previousHash ?? ''}${timestamp.toISOString()}ROLE_CHANGED${actor.id}`)
+          .digest('hex')
+        await tx.auditEvent.create({
+          data: {
+            id: `audit-${randomUUID()}`,
+            requestId: randomUUID(),
+            actorId: actor.id,
+            actorRole: actor.role,
+            action: 'ROLE_CHANGED',
+            outcome: 'ALLOWED',
+            meta: { source: 'roster-role-only', code: change.code, roleFrom: change.roleFrom, roleTo: change.roleTo },
+            prevHash: previousHash,
+            hash,
+            timestamp,
+          },
+        })
+        previousHash = hash
+      }
+    })
+    console.log('Role-only roster update applied. No other staff fields or credentials were changed.')
+    return
+  }
+
   console.log(`Target database host: ${host}`)
   console.log(`Plan: ${n('create')} to create, ${n('update')} to update, ${n('same')} unchanged.`)
   for (const p of plan.filter((x) => x.kind === 'update')) {

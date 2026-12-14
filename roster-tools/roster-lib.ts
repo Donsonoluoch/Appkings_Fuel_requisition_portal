@@ -68,6 +68,16 @@ export function parseRole(raw: string): RosterRole | null {
     : null
 }
 
+export function planRoleChanges(
+  rows: Array<{ code: string; role: RosterRole }>,
+  currentRoles: ReadonlyMap<string, RosterRole>
+): Array<{ code: string; roleFrom: RosterRole; roleTo: RosterRole }> {
+  return rows.flatMap(({ code, role }) => {
+    const roleFrom = currentRoles.get(code)
+    return roleFrom && roleFrom !== role ? [{ code, roleFrom, roleTo: role }] : []
+  })
+}
+
 /** Levenshtein distance, used only to flag possible duplicate names for a human to review. */
 export function distance(a: string, b: string): number {
   const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)])

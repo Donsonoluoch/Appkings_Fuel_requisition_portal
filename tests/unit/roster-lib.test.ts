@@ -1,9 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { parseId, parseRole } from '../../roster-tools/roster-lib';
+import { parseId, parseRole, planRoleChanges } from '../../roster-tools/roster-lib';
 
 describe('roster payroll ID normalization', () => {
   it('converts legacy PAY IDs to the canonical ASL-PF format', () => {
     expect(parseId('pay001')).toBe('ASL-PF001');
+  });
+
+  describe('role-only roster planning', () => {
+    it('plans only changed roles for existing staff', () => {
+      expect(planRoleChanges(
+        [
+          { code: 'ASL-PF002', role: 'ADMIN' },
+          { code: 'ASL-PF004', role: 'STAFF' },
+          { code: 'ASL-PF017', role: 'FINANCE_MANAGER' },
+        ],
+        new Map([
+          ['ASL-PF002', 'STAFF'],
+          ['ASL-PF004', 'ADMIN'],
+          ['ASL-PF017', 'FINANCE_MANAGER'],
+        ])
+      )).toEqual([
+        { code: 'ASL-PF002', roleFrom: 'STAFF', roleTo: 'ADMIN' },
+        { code: 'ASL-PF004', roleFrom: 'ADMIN', roleTo: 'STAFF' },
+      ]);
+    });
   });
 
   it('preserves ASL-PF IDs and converts legacy PFN IDs', () => {
