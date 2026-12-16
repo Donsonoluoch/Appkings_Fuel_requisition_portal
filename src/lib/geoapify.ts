@@ -21,7 +21,26 @@ type JsonRecord = Record<string, unknown>;
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+// function hasDistanceProp(feature: JsonRecord): feature is JsonRecord & { distance: unknown } {
+//   return typeof feature.distance === "number" || typeof feature.distance === "string";
+// }
 
+function extractDistance(feature: JsonRecord): string | number | undefined {
+  const topLevel = feature.distance;
+  if (typeof topLevel === 'number' || typeof topLevel === 'string') {
+    return topLevel;
+  }
+
+  const properties = feature.properties;
+  if (isRecord(properties)) {
+    const nested = properties.distance;
+    if (typeof nested === 'number' || typeof nested === 'string') {
+      return nested;
+    }
+  }
+
+  return undefined;
+}
 function getApiKey(): string {
   const key = process.env.GEOAPIFY_API_KEY?.trim();
   if (!key) throw new GeoapifyError('Geoapify server API key is not configured.');
@@ -325,19 +344,20 @@ async function routeDistanceMeters(waypoints: ProviderPlace[]): Promise<string> 
   }
 
   // Validate distance - accept numeric strings
-  const distanceRaw = feature?.distance ?? (feature?.properties?.distance ?? null);
-  let distance: number;
-  if (typeof distanceRaw === 'number') {
-    distance = distanceRaw;
-  } else if (typeof distanceRaw === 'string') {
-    const parsed = Number(distanceRaw);
-    if (!Number.isFinite(parsed)) {
-      throw new GeoapifyError('ROUTING_BAD_SHAPE');
-    }
-    distance = parsed;
-  } else {
-    throw new GeoapifyError('ROUTING_BAD_SHAPE');
+// Extract distance from either top-level `distance` or nested `properties.distance`
+const distanceRaw = extractDistance(feature);
+let distance: number;
+if (typeof distanceRaw === "number") {
+  distance = distanceRaw;
+} else if (typeof distanceRaw === "string") {
+  const parsed = Number(distanceRaw);
+  if (!Number.isFinite(parsed)) {
+    throw new GeoapifyError("ROUTING_BAD_SHAPE");
   }
+  distance = parsed;
+} else {
+  throw new GeoapifyError("ROUTING_BAD_SHAPE");
+}
 
   if (distance <= 0) {
     throw new GeoapifyError('ROUTING_NO_FEATURES');
@@ -378,7 +398,6 @@ function createCoordinatePlace(input: { label: string; lat: number; lon: number;
   };
   return place;
 }
-
 export const geoapifyDistanceProvider: DistanceProvider = {
   id: 'GEOAPIFY',
   search,

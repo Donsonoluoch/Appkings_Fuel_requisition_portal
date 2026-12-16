@@ -1,0 +1,14 @@
+function hasDistanceProp(feature: JsonRecord): feature is JsonRecord & { distance: unknown } {
+  return typeof feature.distance === "number" || typeof feature.distance === "string";
+}
+
+function extractDistance(feature: JsonRecord): string | number | undefined {
+  if (hasDistanceProp(feature)) {
+    return feature.distance;
+  }
+  const propDist = feature.properties?.distance;
+  if (typeof propDist === "number" || typeof propDist === "string") {
+    return propDist;
+  }
+  return undefined;
+}
