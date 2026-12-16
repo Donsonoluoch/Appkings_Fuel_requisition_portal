@@ -1,14 +1,13 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { Badge, GenericBadge } from '@/components/ui/Badge';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Table, Column } from '@/components/ui/Table';
+import { DistanceDisplay } from '@/components/requests/DistanceDisplay';
 import type { ConsumptionReport, FuelRequest, User, PaginatedResult } from '@/types';
-import { CONFIG } from '@/types';
 
 function formatRequestTime(value: string): string {
   return new Date(value).toLocaleString('en-KE', {
@@ -45,96 +44,6 @@ export default function StaffPageClient({
   const [selfConsumption, setSelfConsumption] = useState<ConsumptionReport | null>(null);
   const [selfConsumptionLoading, setSelfConsumptionLoading] = useState(false);
   const [selfConsumptionError, setSelfConsumptionError] = useState<string | null>(null);
-
-  // Form state
-  const [formData, setFormData] = useState({
-    from: '',
-    to: '',
-    distanceKm: '',
-    litres: '',
-  });
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }));
-    }
-  };
-
-  const validateForm = (): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.distanceKm || parseFloat(formData.distanceKm) <= 0) {
-      newErrors.distanceKm = 'This is a required question';
-    } else if (parseFloat(formData.distanceKm) > CONFIG.MAX_DISTANCE_KM) {
-      newErrors.distanceKm = `Distance must not exceed ${CONFIG.MAX_DISTANCE_KM} km`;
-    } else if (!/^\d+(\.\d{1,2})?$/.test(formData.distanceKm)) {
-      newErrors.distanceKm = 'Distance must have at most 2 decimal places';
-    }
-
-    if (!formData.litres || parseFloat(formData.litres) <= 0) {
-      newErrors.litres = 'This is a required question';
-    } else if (parseFloat(formData.litres) > CONFIG.MAX_LITRES) {
-      newErrors.litres = `Litres must not exceed ${CONFIG.MAX_LITRES} L`;
-    } else if (!/^\d+(\.\d{1,2})?$/.test(formData.litres)) {
-      newErrors.litres = 'Litres must have at most 2 decimal places';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-
-    if (!validateForm()) return;
-
-    setSubmitting(true);
-    setSubmitSuccess(null);
-
-    try {
-      const response = await fetch('/api/requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: formData.from.trim(),
-          to: formData.to.trim(),
-          distanceKm: parseFloat(formData.distanceKm),
-          litresRequested: parseFloat(formData.litres),
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (data.errors) {
-          setErrors(data.errors);
-        } else {
-          throw new Error(data.error || 'Failed to submit request');
-        }
-        return;
-      }
-
-      setSubmitSuccess(data.request.reference);
-      setFormData({ from: '', to: '', distanceKm: '', litres: '' });
-      setErrors({});
-
-      // Refresh requests list
-      const listResponse = await fetch('/api/requests?scope=own');
-      const listData = await listResponse.json();
-      if (listData.items) {
-        setRequests(listData);
-      }
-    } catch (error) {
-      console.error('Submit error:', error);
-      setErrors({ submit: 'Failed to submit request. Please try again.' });
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleWithdraw = async (request: FuelRequest) => {
     if (!window.confirm(`Withdraw request ${request.reference}?`)) return;
@@ -192,7 +101,7 @@ export default function StaffPageClient({
     {
       key: 'distanceKm',
       header: 'Distance (km)',
-      render: (row) => row.distanceKm.toFixed(2),
+      render: (row) => <DistanceDisplay request={row} />,
       className: 'tabular-nums',
     },
     {
@@ -266,7 +175,7 @@ export default function StaffPageClient({
     },
     { key: 'litresRequested', header: 'Requested (L)', render: row => row.litresRequested.toFixed(2) },
     { key: 'litresReleased', header: 'Released (L)', render: row => (row.litresReleased ?? 0).toFixed(2) },
-    { key: 'distanceKm', header: 'Distance (km)', render: row => row.distanceKm.toFixed(2) },
+    { key: 'distanceKm', header: 'Distance (km)', render: row => <DistanceDisplay request={row} /> },
     {
       key: 'lkm',
       header: 'L/km',
@@ -332,76 +241,14 @@ export default function StaffPageClient({
         </div>
 
         {activeTab === 'submit' && (
-          <div className="max-w-2xl">
-            <div className="bg-white dark:bg-[#1E2023] border border-[#E5E5E5] dark:border-[#26292D] rounded-xl p-6">
-              <h1 className="text-2xl font-semibold text-[#1E2023] dark:text-white mb-6">New Fuel Request</h1>
-
-              {submitSuccess && (
-                <div className="mb-6 p-4 bg-[#8BB82D]/10 border border-[#8BB82D] rounded-lg text-[#8BB82D] dark:text-[#8BB82D]" role="status">
-                  <p className="font-medium">Request submitted successfully!</p>
-                  <p className="text-sm mt-1">Reference: <strong>{submitSuccess}</strong></p>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-                <div className="grid gap-5 md:grid-cols-2">
-                  <Input
-                    label="From (optional)"
-                    value={formData.from}
-                    onChange={(e) => handleInputChange('from', e.target.value)}
-                    placeholder="e.g., Nairobi"
-                    maxLength={CONFIG.MAX_LOCATION_LENGTH}
-                  />
-                  <Input
-                    label="To (optional)"
-                    value={formData.to}
-                    onChange={(e) => handleInputChange('to', e.target.value)}
-                    placeholder="e.g., Mombasa"
-                    maxLength={CONFIG.MAX_LOCATION_LENGTH}
-                  />
-                </div>
-
-                <div className="grid gap-5 md:grid-cols-2">
-                  <Input
-                    label="Expected Distance (km) *"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    max={CONFIG.MAX_DISTANCE_KM}
-                    value={formData.distanceKm}
-                    onChange={(e) => handleInputChange('distanceKm', e.target.value)}
-                    placeholder="e.g., 480.00"
-                    error={errors.distanceKm}
-                  />
-                  <Input
-                    label="Fuel Requested (L) *"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    max={CONFIG.MAX_LITRES}
-                    value={formData.litres}
-                    onChange={(e) => handleInputChange('litres', e.target.value)}
-                    placeholder="e.g., 45.50"
-                    error={errors.litres}
-                  />
-                </div>
-
-                {errors.submit && (
-                  <div className="text-red-600 dark:text-red-400 text-sm" role="alert">
-                    {errors.submit}
-                  </div>
-                )}
-
-                <div className="flex gap-3 pt-4">
-                  <Button type="submit" size="lg" loading={submitting} className="w-full md:w-auto">
-                    Submit Request
-                  </Button>
-                  <Button type="button" variant="secondary" onClick={() => setFormData({ from: '', to: '', distanceKm: '', litres: '' })} className="w-full md:w-auto">
-                    Clear Form
-                  </Button>
-                </div>
-              </form>
-            </div>
+          <div className="max-w-2xl rounded-xl border border-[#E5E5E5] bg-white p-6 dark:border-[#26292D] dark:bg-[#1E2023]">
+            <h1 className="text-xl font-semibold text-[#1E2023] dark:text-white">New fuel request</h1>
+            <p className="mt-2 text-sm text-[#888] dark:text-[#AAA]">
+              Select verified locations and review the route-based fuel estimate before submitting.
+            </p>
+            <a href="/staff/new-request" className="mt-5 inline-flex rounded-lg bg-[#B5441F] px-5 py-2.5 font-medium text-white">
+              Start a new request
+            </a>
           </div>
         )}
 

@@ -60,6 +60,21 @@ export type RequestStatus = 'Requested' | 'Processed' | 'Stored';
 
 export type ClosedKind = 'DECLINED' | 'WITHDRAWN';
 
+export type DistanceSource = 'GEOAPIFY_ROUTE' | 'MANUAL_OVERRIDE' | 'LEGACY_MANUAL';
+
+export type TripType = 'ONE_WAY' | 'ROUND_TRIP';
+
+export type RouteResultSource = 'ROUTING_API' | 'CACHE';
+
+export type VarianceStatus = 'STANDARD' | 'WITHIN_ALLOWANCE' | 'HIGH_VARIANCE';
+
+export interface GeoapifyPlace {
+  label: string;
+  placeId: string;
+  lat?: number;
+  lon?: number;
+}
+
 export interface FuelRequest {
   id: string;
   reference: string;
@@ -67,8 +82,31 @@ export interface FuelRequest {
   staffName: string;
   from: string;
   to: string;
+  fromLat?: number;
+  fromLon?: number;
+  fromPlaceId?: string;
+  toLat?: number;
+  toLon?: number;
+  toPlaceId?: string;
+  tripType?: TripType;
+  baseDistanceKm?: number;
   distanceKm: number;
+  distanceSource?: DistanceSource;
+  routeResultSource?: RouteResultSource;
+  distanceVerifiedAt?: string;
+  routeProfile?: string;
+  distanceOverrideReason?: string;
   litresRequested: number;
+  appliedKmPerLitre?: number;
+  appliedBufferPercent?: number;
+  appliedMaxOverridePercent?: number;
+  appliedMaxTankLitres?: number;
+  recommendedLitres?: number;
+  variancePercent?: number;
+  varianceStatus?: VarianceStatus;
+  justificationNote?: string;
+  releaseNote?: string;
+  releaseNeedsReview?: boolean;
   status: RequestStatus;
   version: number;
   submittedAt: string; // ISO 8601 UTC
@@ -102,7 +140,7 @@ export interface FuelRequest {
 
 export interface AuditEntry {
   id: string;
-  requestId: string;
+  requestId?: string | null;
   actorId: string;
   actorName: string;
   actorRole: UserRole; // role at time of event
@@ -149,7 +187,26 @@ export type AuditAction =
   | 'ACCOUNT_LOCKED'
   | 'PASSWORD_CHANGED'
   | 'CREDENTIAL_ISSUED'
-  | 'SESSION_EXPIRED';
+  | 'SESSION_EXPIRED'
+  | 'SETTING_CHANGED';
+
+export interface FuelSettings {
+  standardKmPerLitre: string;
+  bufferPercent: string;
+  maxOverridePercent: string;
+  maxTankLitres: string;
+  minTripKm: string;
+  maxKm: string;
+  samePlaceRadiusMeters: number;
+  allowSuburbs: boolean;
+  updatedAt: string;
+}
+
+export type FuelSettingsUpdateInput = Pick<
+  FuelSettings,
+  'standardKmPerLitre' | 'bufferPercent' | 'maxOverridePercent' | 'maxTankLitres'
+  | 'minTripKm' | 'maxKm' | 'samePlaceRadiusMeters' | 'allowSuburbs'
+>;
 
 export interface StaffMember {
   id: string;
@@ -183,8 +240,13 @@ export interface StaffTally {
   staffName: string;
   requests: number;
   totalKm: number;
+  releasedKm: number;
   totalLitresRequested: number;
   totalLitresReleased: number;
+  difference: number;
+  totalRecommendedLitres: number;
+  releasedAgainstRecommendedPercent: number;
+  highVarianceRequests: number;
   lkm: number; // released litres / km for Processed+Stored only
   statusCounts: Record<RequestStatus, number>;
   closedCounts: Record<ClosedKind, number>;
@@ -226,23 +288,18 @@ export type Action =
   | 'view_staff_tally' // Finance Manager only
   | 'view_self_consumption' // All roles
   | 'export_csv' // Finance Manager only
+  | 'view_fuel_settings'
+  | 'manage_fuel_settings'
   | 'view_audit_log' // FM: all, Admin: own, Staff: none (DEFAULT-Q8)
   | 'verify_audit_integrity' // Finance Manager only
   // Bulk
   | 'bulk_process'; // Admin only, up to 50, no self-processed (DEFAULT-Q5)
 
-export type Resource = 'request' | 'staff' | 'audit' | 'export' | 'report';
+export type Resource = 'request' | 'staff' | 'audit' | 'export' | 'report' | 'settings';
 
 export interface ValidationError {
   field: string;
   message: string;
-}
-
-export interface SubmitRequestInput {
-  from: string;
-  to: string;
-  distanceKm: number;
-  litresRequested: number;
 }
 
 export interface MarkProcessedInput {
@@ -251,6 +308,7 @@ export interface MarkProcessedInput {
   expectedVersion: number;
   processingRef: string; // 3-40 chars, required, unique
   litresReleased: number; // >0, <= maxLitres, max 2 decimals
+  releaseNote?: string;
 }
 
 export interface MarkStoredInput {
@@ -293,6 +351,7 @@ export interface BulkProcessInput {
     expectedVersion: number;
     processingRef: string;
     litresReleased: number;
+    releaseNote?: string;
   }>;
 }
 
@@ -314,6 +373,8 @@ export interface ConsumptionRow {
   totalKm: number;
   totalLitresRequested: number;
   totalLitresReleased: number;
+  totalRecommendedLitres: number;
+  releasedAgainstRecommendedPercent: number;
   difference: number; // released - requested
   avgLitresPerRequest: number;
   largestSingleRelease: number;
@@ -323,6 +384,7 @@ export interface ConsumptionRow {
   flags: {
     outsideLkmBand: boolean;
     varianceCount: number;
+    highVarianceCount: number;
     selfProcessedCount: number;
   };
 }

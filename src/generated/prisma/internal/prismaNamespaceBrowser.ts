@@ -51,6 +51,7 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
+  AppSetting: 'AppSetting',
   Staff: 'Staff',
   Credential: 'Credential',
   Session: 'Session',
@@ -73,6 +74,22 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 } as const)
 
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
+
+
+export const AppSettingScalarFieldEnum = {
+  id: 'id',
+  standardKmPerLitre: 'standardKmPerLitre',
+  bufferPercent: 'bufferPercent',
+  maxOverridePercent: 'maxOverridePercent',
+  maxTankLitres: 'maxTankLitres',
+  minTripKm: 'minTripKm',
+  maxKm: 'maxKm',
+  samePlaceRadiusMeters: 'samePlaceRadiusMeters',
+  allowSuburbs: 'allowSuburbs',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AppSettingScalarFieldEnum = (typeof AppSettingScalarFieldEnum)[keyof typeof AppSettingScalarFieldEnum]
 
 
 export const StaffScalarFieldEnum = {
@@ -137,8 +154,29 @@ export const FuelRequestScalarFieldEnum = {
   staffId: 'staffId',
   from: 'from',
   to: 'to',
+  tripType: 'tripType',
+  fromLat: 'fromLat',
+  fromLon: 'fromLon',
+  fromPlaceId: 'fromPlaceId',
+  toLat: 'toLat',
+  toLon: 'toLon',
+  toPlaceId: 'toPlaceId',
+  baseDistanceKm: 'baseDistanceKm',
   distanceKm: 'distanceKm',
+  distanceSource: 'distanceSource',
+  routeResultSource: 'routeResultSource',
+  distanceVerifiedAt: 'distanceVerifiedAt',
+  routeProfile: 'routeProfile',
+  distanceOverrideReason: 'distanceOverrideReason',
   litresRequested: 'litresRequested',
+  appliedKmPerLitre: 'appliedKmPerLitre',
+  appliedBufferPercent: 'appliedBufferPercent',
+  appliedMaxOverridePercent: 'appliedMaxOverridePercent',
+  appliedMaxTankLitres: 'appliedMaxTankLitres',
+  recommendedLitres: 'recommendedLitres',
+  variancePercent: 'variancePercent',
+  varianceStatus: 'varianceStatus',
+  justificationNote: 'justificationNote',
   status: 'status',
   version: 'version',
   submittedAt: 'submittedAt',
@@ -147,6 +185,7 @@ export const FuelRequestScalarFieldEnum = {
   processedById: 'processedById',
   processingRef: 'processingRef',
   litresReleased: 'litresReleased',
+  releaseNote: 'releaseNote',
   releaseVariance: 'releaseVariance',
   selfProcessed: 'selfProcessed',
   storedById: 'storedById',

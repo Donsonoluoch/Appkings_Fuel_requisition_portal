@@ -27,15 +27,37 @@ export type AggregateFuelRequest = {
 }
 
 export type FuelRequestAvgAggregateOutputType = {
+  fromLat: runtime.Decimal | null
+  fromLon: runtime.Decimal | null
+  toLat: runtime.Decimal | null
+  toLon: runtime.Decimal | null
+  baseDistanceKm: runtime.Decimal | null
   distanceKm: runtime.Decimal | null
   litresRequested: runtime.Decimal | null
+  appliedKmPerLitre: runtime.Decimal | null
+  appliedBufferPercent: runtime.Decimal | null
+  appliedMaxOverridePercent: runtime.Decimal | null
+  appliedMaxTankLitres: runtime.Decimal | null
+  recommendedLitres: runtime.Decimal | null
+  variancePercent: runtime.Decimal | null
   version: number | null
   litresReleased: runtime.Decimal | null
 }
 
 export type FuelRequestSumAggregateOutputType = {
+  fromLat: runtime.Decimal | null
+  fromLon: runtime.Decimal | null
+  toLat: runtime.Decimal | null
+  toLon: runtime.Decimal | null
+  baseDistanceKm: runtime.Decimal | null
   distanceKm: runtime.Decimal | null
   litresRequested: runtime.Decimal | null
+  appliedKmPerLitre: runtime.Decimal | null
+  appliedBufferPercent: runtime.Decimal | null
+  appliedMaxOverridePercent: runtime.Decimal | null
+  appliedMaxTankLitres: runtime.Decimal | null
+  recommendedLitres: runtime.Decimal | null
+  variancePercent: runtime.Decimal | null
   version: number | null
   litresReleased: runtime.Decimal | null
 }
@@ -46,8 +68,29 @@ export type FuelRequestMinAggregateOutputType = {
   staffId: string | null
   from: string | null
   to: string | null
+  tripType: $Enums.TripType | null
+  fromLat: runtime.Decimal | null
+  fromLon: runtime.Decimal | null
+  fromPlaceId: string | null
+  toLat: runtime.Decimal | null
+  toLon: runtime.Decimal | null
+  toPlaceId: string | null
+  baseDistanceKm: runtime.Decimal | null
   distanceKm: runtime.Decimal | null
+  distanceSource: $Enums.DistanceSource | null
+  routeResultSource: $Enums.RouteResultSource | null
+  distanceVerifiedAt: Date | null
+  routeProfile: string | null
+  distanceOverrideReason: string | null
   litresRequested: runtime.Decimal | null
+  appliedKmPerLitre: runtime.Decimal | null
+  appliedBufferPercent: runtime.Decimal | null
+  appliedMaxOverridePercent: runtime.Decimal | null
+  appliedMaxTankLitres: runtime.Decimal | null
+  recommendedLitres: runtime.Decimal | null
+  variancePercent: runtime.Decimal | null
+  varianceStatus: $Enums.VarianceStatus | null
+  justificationNote: string | null
   status: $Enums.RequestStatus | null
   version: number | null
   submittedAt: Date | null
@@ -56,6 +99,7 @@ export type FuelRequestMinAggregateOutputType = {
   processedById: string | null
   processingRef: string | null
   litresReleased: runtime.Decimal | null
+  releaseNote: string | null
   releaseVariance: boolean | null
   selfProcessed: boolean | null
   storedById: string | null
@@ -75,8 +119,29 @@ export type FuelRequestMaxAggregateOutputType = {
   staffId: string | null
   from: string | null
   to: string | null
+  tripType: $Enums.TripType | null
+  fromLat: runtime.Decimal | null
+  fromLon: runtime.Decimal | null
+  fromPlaceId: string | null
+  toLat: runtime.Decimal | null
+  toLon: runtime.Decimal | null
+  toPlaceId: string | null
+  baseDistanceKm: runtime.Decimal | null
   distanceKm: runtime.Decimal | null
+  distanceSource: $Enums.DistanceSource | null
+  routeResultSource: $Enums.RouteResultSource | null
+  distanceVerifiedAt: Date | null
+  routeProfile: string | null
+  distanceOverrideReason: string | null
   litresRequested: runtime.Decimal | null
+  appliedKmPerLitre: runtime.Decimal | null
+  appliedBufferPercent: runtime.Decimal | null
+  appliedMaxOverridePercent: runtime.Decimal | null
+  appliedMaxTankLitres: runtime.Decimal | null
+  recommendedLitres: runtime.Decimal | null
+  variancePercent: runtime.Decimal | null
+  varianceStatus: $Enums.VarianceStatus | null
+  justificationNote: string | null
   status: $Enums.RequestStatus | null
   version: number | null
   submittedAt: Date | null
@@ -85,6 +150,7 @@ export type FuelRequestMaxAggregateOutputType = {
   processedById: string | null
   processingRef: string | null
   litresReleased: runtime.Decimal | null
+  releaseNote: string | null
   releaseVariance: boolean | null
   selfProcessed: boolean | null
   storedById: string | null
@@ -104,8 +170,29 @@ export type FuelRequestCountAggregateOutputType = {
   staffId: number
   from: number
   to: number
+  tripType: number
+  fromLat: number
+  fromLon: number
+  fromPlaceId: number
+  toLat: number
+  toLon: number
+  toPlaceId: number
+  baseDistanceKm: number
   distanceKm: number
+  distanceSource: number
+  routeResultSource: number
+  distanceVerifiedAt: number
+  routeProfile: number
+  distanceOverrideReason: number
   litresRequested: number
+  appliedKmPerLitre: number
+  appliedBufferPercent: number
+  appliedMaxOverridePercent: number
+  appliedMaxTankLitres: number
+  recommendedLitres: number
+  variancePercent: number
+  varianceStatus: number
+  justificationNote: number
   status: number
   version: number
   submittedAt: number
@@ -114,6 +201,7 @@ export type FuelRequestCountAggregateOutputType = {
   processedById: number
   processingRef: number
   litresReleased: number
+  releaseNote: number
   releaseVariance: number
   selfProcessed: number
   storedById: number
@@ -130,15 +218,37 @@ export type FuelRequestCountAggregateOutputType = {
 
 
 export type FuelRequestAvgAggregateInputType = {
+  fromLat?: true
+  fromLon?: true
+  toLat?: true
+  toLon?: true
+  baseDistanceKm?: true
   distanceKm?: true
   litresRequested?: true
+  appliedKmPerLitre?: true
+  appliedBufferPercent?: true
+  appliedMaxOverridePercent?: true
+  appliedMaxTankLitres?: true
+  recommendedLitres?: true
+  variancePercent?: true
   version?: true
   litresReleased?: true
 }
 
 export type FuelRequestSumAggregateInputType = {
+  fromLat?: true
+  fromLon?: true
+  toLat?: true
+  toLon?: true
+  baseDistanceKm?: true
   distanceKm?: true
   litresRequested?: true
+  appliedKmPerLitre?: true
+  appliedBufferPercent?: true
+  appliedMaxOverridePercent?: true
+  appliedMaxTankLitres?: true
+  recommendedLitres?: true
+  variancePercent?: true
   version?: true
   litresReleased?: true
 }
@@ -149,8 +259,29 @@ export type FuelRequestMinAggregateInputType = {
   staffId?: true
   from?: true
   to?: true
+  tripType?: true
+  fromLat?: true
+  fromLon?: true
+  fromPlaceId?: true
+  toLat?: true
+  toLon?: true
+  toPlaceId?: true
+  baseDistanceKm?: true
   distanceKm?: true
+  distanceSource?: true
+  routeResultSource?: true
+  distanceVerifiedAt?: true
+  routeProfile?: true
+  distanceOverrideReason?: true
   litresRequested?: true
+  appliedKmPerLitre?: true
+  appliedBufferPercent?: true
+  appliedMaxOverridePercent?: true
+  appliedMaxTankLitres?: true
+  recommendedLitres?: true
+  variancePercent?: true
+  varianceStatus?: true
+  justificationNote?: true
   status?: true
   version?: true
   submittedAt?: true
@@ -159,6 +290,7 @@ export type FuelRequestMinAggregateInputType = {
   processedById?: true
   processingRef?: true
   litresReleased?: true
+  releaseNote?: true
   releaseVariance?: true
   selfProcessed?: true
   storedById?: true
@@ -178,8 +310,29 @@ export type FuelRequestMaxAggregateInputType = {
   staffId?: true
   from?: true
   to?: true
+  tripType?: true
+  fromLat?: true
+  fromLon?: true
+  fromPlaceId?: true
+  toLat?: true
+  toLon?: true
+  toPlaceId?: true
+  baseDistanceKm?: true
   distanceKm?: true
+  distanceSource?: true
+  routeResultSource?: true
+  distanceVerifiedAt?: true
+  routeProfile?: true
+  distanceOverrideReason?: true
   litresRequested?: true
+  appliedKmPerLitre?: true
+  appliedBufferPercent?: true
+  appliedMaxOverridePercent?: true
+  appliedMaxTankLitres?: true
+  recommendedLitres?: true
+  variancePercent?: true
+  varianceStatus?: true
+  justificationNote?: true
   status?: true
   version?: true
   submittedAt?: true
@@ -188,6 +341,7 @@ export type FuelRequestMaxAggregateInputType = {
   processedById?: true
   processingRef?: true
   litresReleased?: true
+  releaseNote?: true
   releaseVariance?: true
   selfProcessed?: true
   storedById?: true
@@ -207,8 +361,29 @@ export type FuelRequestCountAggregateInputType = {
   staffId?: true
   from?: true
   to?: true
+  tripType?: true
+  fromLat?: true
+  fromLon?: true
+  fromPlaceId?: true
+  toLat?: true
+  toLon?: true
+  toPlaceId?: true
+  baseDistanceKm?: true
   distanceKm?: true
+  distanceSource?: true
+  routeResultSource?: true
+  distanceVerifiedAt?: true
+  routeProfile?: true
+  distanceOverrideReason?: true
   litresRequested?: true
+  appliedKmPerLitre?: true
+  appliedBufferPercent?: true
+  appliedMaxOverridePercent?: true
+  appliedMaxTankLitres?: true
+  recommendedLitres?: true
+  variancePercent?: true
+  varianceStatus?: true
+  justificationNote?: true
   status?: true
   version?: true
   submittedAt?: true
@@ -217,6 +392,7 @@ export type FuelRequestCountAggregateInputType = {
   processedById?: true
   processingRef?: true
   litresReleased?: true
+  releaseNote?: true
   releaseVariance?: true
   selfProcessed?: true
   storedById?: true
@@ -323,8 +499,29 @@ export type FuelRequestGroupByOutputType = {
   staffId: string
   from: string
   to: string
+  tripType: $Enums.TripType | null
+  fromLat: runtime.Decimal | null
+  fromLon: runtime.Decimal | null
+  fromPlaceId: string | null
+  toLat: runtime.Decimal | null
+  toLon: runtime.Decimal | null
+  toPlaceId: string | null
+  baseDistanceKm: runtime.Decimal | null
   distanceKm: runtime.Decimal
+  distanceSource: $Enums.DistanceSource
+  routeResultSource: $Enums.RouteResultSource | null
+  distanceVerifiedAt: Date | null
+  routeProfile: string | null
+  distanceOverrideReason: string | null
   litresRequested: runtime.Decimal
+  appliedKmPerLitre: runtime.Decimal | null
+  appliedBufferPercent: runtime.Decimal | null
+  appliedMaxOverridePercent: runtime.Decimal | null
+  appliedMaxTankLitres: runtime.Decimal | null
+  recommendedLitres: runtime.Decimal | null
+  variancePercent: runtime.Decimal | null
+  varianceStatus: $Enums.VarianceStatus | null
+  justificationNote: string | null
   status: $Enums.RequestStatus
   version: number
   submittedAt: Date
@@ -333,6 +530,7 @@ export type FuelRequestGroupByOutputType = {
   processedById: string | null
   processingRef: string | null
   litresReleased: runtime.Decimal | null
+  releaseNote: string | null
   releaseVariance: boolean
   selfProcessed: boolean
   storedById: string | null
@@ -375,8 +573,29 @@ export type FuelRequestWhereInput = {
   staffId?: Prisma.UuidFilter<"FuelRequest"> | string
   from?: Prisma.StringFilter<"FuelRequest"> | string
   to?: Prisma.StringFilter<"FuelRequest"> | string
+  tripType?: Prisma.EnumTripTypeNullableFilter<"FuelRequest"> | $Enums.TripType | null
+  fromLat?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  toLat?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  baseDistanceKm?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFilter<"FuelRequest"> | $Enums.DistanceSource
+  routeResultSource?: Prisma.EnumRouteResultSourceNullableFilter<"FuelRequest"> | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.DateTimeNullableFilter<"FuelRequest"> | Date | string | null
+  routeProfile?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  distanceOverrideReason?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   litresRequested?: Prisma.DecimalFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.EnumVarianceStatusNullableFilter<"FuelRequest"> | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   status?: Prisma.EnumRequestStatusFilter<"FuelRequest"> | $Enums.RequestStatus
   version?: Prisma.IntFilter<"FuelRequest"> | number
   submittedAt?: Prisma.DateTimeFilter<"FuelRequest"> | Date | string
@@ -385,6 +604,7 @@ export type FuelRequestWhereInput = {
   processedById?: Prisma.UuidNullableFilter<"FuelRequest"> | string | null
   processingRef?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   litresReleased?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   releaseVariance?: Prisma.BoolFilter<"FuelRequest"> | boolean
   selfProcessed?: Prisma.BoolFilter<"FuelRequest"> | boolean
   storedById?: Prisma.UuidNullableFilter<"FuelRequest"> | string | null
@@ -409,8 +629,29 @@ export type FuelRequestOrderByWithRelationInput = {
   staffId?: Prisma.SortOrder
   from?: Prisma.SortOrder
   to?: Prisma.SortOrder
+  tripType?: Prisma.SortOrderInput | Prisma.SortOrder
+  fromLat?: Prisma.SortOrderInput | Prisma.SortOrder
+  fromLon?: Prisma.SortOrderInput | Prisma.SortOrder
+  fromPlaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  toLat?: Prisma.SortOrderInput | Prisma.SortOrder
+  toLon?: Prisma.SortOrderInput | Prisma.SortOrder
+  toPlaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  baseDistanceKm?: Prisma.SortOrderInput | Prisma.SortOrder
   distanceKm?: Prisma.SortOrder
+  distanceSource?: Prisma.SortOrder
+  routeResultSource?: Prisma.SortOrderInput | Prisma.SortOrder
+  distanceVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  routeProfile?: Prisma.SortOrderInput | Prisma.SortOrder
+  distanceOverrideReason?: Prisma.SortOrderInput | Prisma.SortOrder
   litresRequested?: Prisma.SortOrder
+  appliedKmPerLitre?: Prisma.SortOrderInput | Prisma.SortOrder
+  appliedBufferPercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  appliedMaxOverridePercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  appliedMaxTankLitres?: Prisma.SortOrderInput | Prisma.SortOrder
+  recommendedLitres?: Prisma.SortOrderInput | Prisma.SortOrder
+  variancePercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  varianceStatus?: Prisma.SortOrderInput | Prisma.SortOrder
+  justificationNote?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
@@ -419,6 +660,7 @@ export type FuelRequestOrderByWithRelationInput = {
   processedById?: Prisma.SortOrderInput | Prisma.SortOrder
   processingRef?: Prisma.SortOrderInput | Prisma.SortOrder
   litresReleased?: Prisma.SortOrderInput | Prisma.SortOrder
+  releaseNote?: Prisma.SortOrderInput | Prisma.SortOrder
   releaseVariance?: Prisma.SortOrder
   selfProcessed?: Prisma.SortOrder
   storedById?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -447,8 +689,29 @@ export type FuelRequestWhereUniqueInput = Prisma.AtLeast<{
   staffId?: Prisma.UuidFilter<"FuelRequest"> | string
   from?: Prisma.StringFilter<"FuelRequest"> | string
   to?: Prisma.StringFilter<"FuelRequest"> | string
+  tripType?: Prisma.EnumTripTypeNullableFilter<"FuelRequest"> | $Enums.TripType | null
+  fromLat?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  toLat?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  baseDistanceKm?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFilter<"FuelRequest"> | $Enums.DistanceSource
+  routeResultSource?: Prisma.EnumRouteResultSourceNullableFilter<"FuelRequest"> | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.DateTimeNullableFilter<"FuelRequest"> | Date | string | null
+  routeProfile?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  distanceOverrideReason?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   litresRequested?: Prisma.DecimalFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.EnumVarianceStatusNullableFilter<"FuelRequest"> | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   status?: Prisma.EnumRequestStatusFilter<"FuelRequest"> | $Enums.RequestStatus
   version?: Prisma.IntFilter<"FuelRequest"> | number
   submittedAt?: Prisma.DateTimeFilter<"FuelRequest"> | Date | string
@@ -456,6 +719,7 @@ export type FuelRequestWhereUniqueInput = Prisma.AtLeast<{
   storedAt?: Prisma.DateTimeNullableFilter<"FuelRequest"> | Date | string | null
   processedById?: Prisma.UuidNullableFilter<"FuelRequest"> | string | null
   litresReleased?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   releaseVariance?: Prisma.BoolFilter<"FuelRequest"> | boolean
   selfProcessed?: Prisma.BoolFilter<"FuelRequest"> | boolean
   storedById?: Prisma.UuidNullableFilter<"FuelRequest"> | string | null
@@ -480,8 +744,29 @@ export type FuelRequestOrderByWithAggregationInput = {
   staffId?: Prisma.SortOrder
   from?: Prisma.SortOrder
   to?: Prisma.SortOrder
+  tripType?: Prisma.SortOrderInput | Prisma.SortOrder
+  fromLat?: Prisma.SortOrderInput | Prisma.SortOrder
+  fromLon?: Prisma.SortOrderInput | Prisma.SortOrder
+  fromPlaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  toLat?: Prisma.SortOrderInput | Prisma.SortOrder
+  toLon?: Prisma.SortOrderInput | Prisma.SortOrder
+  toPlaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  baseDistanceKm?: Prisma.SortOrderInput | Prisma.SortOrder
   distanceKm?: Prisma.SortOrder
+  distanceSource?: Prisma.SortOrder
+  routeResultSource?: Prisma.SortOrderInput | Prisma.SortOrder
+  distanceVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  routeProfile?: Prisma.SortOrderInput | Prisma.SortOrder
+  distanceOverrideReason?: Prisma.SortOrderInput | Prisma.SortOrder
   litresRequested?: Prisma.SortOrder
+  appliedKmPerLitre?: Prisma.SortOrderInput | Prisma.SortOrder
+  appliedBufferPercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  appliedMaxOverridePercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  appliedMaxTankLitres?: Prisma.SortOrderInput | Prisma.SortOrder
+  recommendedLitres?: Prisma.SortOrderInput | Prisma.SortOrder
+  variancePercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  varianceStatus?: Prisma.SortOrderInput | Prisma.SortOrder
+  justificationNote?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
@@ -490,6 +775,7 @@ export type FuelRequestOrderByWithAggregationInput = {
   processedById?: Prisma.SortOrderInput | Prisma.SortOrder
   processingRef?: Prisma.SortOrderInput | Prisma.SortOrder
   litresReleased?: Prisma.SortOrderInput | Prisma.SortOrder
+  releaseNote?: Prisma.SortOrderInput | Prisma.SortOrder
   releaseVariance?: Prisma.SortOrder
   selfProcessed?: Prisma.SortOrder
   storedById?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -517,8 +803,29 @@ export type FuelRequestScalarWhereWithAggregatesInput = {
   staffId?: Prisma.UuidWithAggregatesFilter<"FuelRequest"> | string
   from?: Prisma.StringWithAggregatesFilter<"FuelRequest"> | string
   to?: Prisma.StringWithAggregatesFilter<"FuelRequest"> | string
+  tripType?: Prisma.EnumTripTypeNullableWithAggregatesFilter<"FuelRequest"> | $Enums.TripType | null
+  fromLat?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.StringNullableWithAggregatesFilter<"FuelRequest"> | string | null
+  toLat?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.StringNullableWithAggregatesFilter<"FuelRequest"> | string | null
+  baseDistanceKm?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceWithAggregatesFilter<"FuelRequest"> | $Enums.DistanceSource
+  routeResultSource?: Prisma.EnumRouteResultSourceNullableWithAggregatesFilter<"FuelRequest"> | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"FuelRequest"> | Date | string | null
+  routeProfile?: Prisma.StringNullableWithAggregatesFilter<"FuelRequest"> | string | null
+  distanceOverrideReason?: Prisma.StringNullableWithAggregatesFilter<"FuelRequest"> | string | null
   litresRequested?: Prisma.DecimalWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.EnumVarianceStatusNullableWithAggregatesFilter<"FuelRequest"> | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.StringNullableWithAggregatesFilter<"FuelRequest"> | string | null
   status?: Prisma.EnumRequestStatusWithAggregatesFilter<"FuelRequest"> | $Enums.RequestStatus
   version?: Prisma.IntWithAggregatesFilter<"FuelRequest"> | number
   submittedAt?: Prisma.DateTimeWithAggregatesFilter<"FuelRequest"> | Date | string
@@ -527,6 +834,7 @@ export type FuelRequestScalarWhereWithAggregatesInput = {
   processedById?: Prisma.UuidNullableWithAggregatesFilter<"FuelRequest"> | string | null
   processingRef?: Prisma.StringNullableWithAggregatesFilter<"FuelRequest"> | string | null
   litresReleased?: Prisma.DecimalNullableWithAggregatesFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.StringNullableWithAggregatesFilter<"FuelRequest"> | string | null
   releaseVariance?: Prisma.BoolWithAggregatesFilter<"FuelRequest"> | boolean
   selfProcessed?: Prisma.BoolWithAggregatesFilter<"FuelRequest"> | boolean
   storedById?: Prisma.UuidNullableWithAggregatesFilter<"FuelRequest"> | string | null
@@ -545,8 +853,29 @@ export type FuelRequestCreateInput = {
   reference: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -554,6 +883,7 @@ export type FuelRequestCreateInput = {
   storedAt?: Date | string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   selfStored?: boolean
@@ -576,8 +906,29 @@ export type FuelRequestUncheckedCreateInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -586,6 +937,7 @@ export type FuelRequestUncheckedCreateInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -605,8 +957,29 @@ export type FuelRequestUpdateInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -614,6 +987,7 @@ export type FuelRequestUpdateInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -636,8 +1010,29 @@ export type FuelRequestUncheckedUpdateInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -646,6 +1041,7 @@ export type FuelRequestUncheckedUpdateInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -666,8 +1062,29 @@ export type FuelRequestCreateManyInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -676,6 +1093,7 @@ export type FuelRequestCreateManyInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -694,8 +1112,29 @@ export type FuelRequestUpdateManyMutationInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -703,6 +1142,7 @@ export type FuelRequestUpdateManyMutationInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -720,8 +1160,29 @@ export type FuelRequestUncheckedUpdateManyInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -730,6 +1191,7 @@ export type FuelRequestUncheckedUpdateManyInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -759,8 +1221,29 @@ export type FuelRequestCountOrderByAggregateInput = {
   staffId?: Prisma.SortOrder
   from?: Prisma.SortOrder
   to?: Prisma.SortOrder
+  tripType?: Prisma.SortOrder
+  fromLat?: Prisma.SortOrder
+  fromLon?: Prisma.SortOrder
+  fromPlaceId?: Prisma.SortOrder
+  toLat?: Prisma.SortOrder
+  toLon?: Prisma.SortOrder
+  toPlaceId?: Prisma.SortOrder
+  baseDistanceKm?: Prisma.SortOrder
   distanceKm?: Prisma.SortOrder
+  distanceSource?: Prisma.SortOrder
+  routeResultSource?: Prisma.SortOrder
+  distanceVerifiedAt?: Prisma.SortOrder
+  routeProfile?: Prisma.SortOrder
+  distanceOverrideReason?: Prisma.SortOrder
   litresRequested?: Prisma.SortOrder
+  appliedKmPerLitre?: Prisma.SortOrder
+  appliedBufferPercent?: Prisma.SortOrder
+  appliedMaxOverridePercent?: Prisma.SortOrder
+  appliedMaxTankLitres?: Prisma.SortOrder
+  recommendedLitres?: Prisma.SortOrder
+  variancePercent?: Prisma.SortOrder
+  varianceStatus?: Prisma.SortOrder
+  justificationNote?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
@@ -769,6 +1252,7 @@ export type FuelRequestCountOrderByAggregateInput = {
   processedById?: Prisma.SortOrder
   processingRef?: Prisma.SortOrder
   litresReleased?: Prisma.SortOrder
+  releaseNote?: Prisma.SortOrder
   releaseVariance?: Prisma.SortOrder
   selfProcessed?: Prisma.SortOrder
   storedById?: Prisma.SortOrder
@@ -783,8 +1267,19 @@ export type FuelRequestCountOrderByAggregateInput = {
 }
 
 export type FuelRequestAvgOrderByAggregateInput = {
+  fromLat?: Prisma.SortOrder
+  fromLon?: Prisma.SortOrder
+  toLat?: Prisma.SortOrder
+  toLon?: Prisma.SortOrder
+  baseDistanceKm?: Prisma.SortOrder
   distanceKm?: Prisma.SortOrder
   litresRequested?: Prisma.SortOrder
+  appliedKmPerLitre?: Prisma.SortOrder
+  appliedBufferPercent?: Prisma.SortOrder
+  appliedMaxOverridePercent?: Prisma.SortOrder
+  appliedMaxTankLitres?: Prisma.SortOrder
+  recommendedLitres?: Prisma.SortOrder
+  variancePercent?: Prisma.SortOrder
   version?: Prisma.SortOrder
   litresReleased?: Prisma.SortOrder
 }
@@ -795,8 +1290,29 @@ export type FuelRequestMaxOrderByAggregateInput = {
   staffId?: Prisma.SortOrder
   from?: Prisma.SortOrder
   to?: Prisma.SortOrder
+  tripType?: Prisma.SortOrder
+  fromLat?: Prisma.SortOrder
+  fromLon?: Prisma.SortOrder
+  fromPlaceId?: Prisma.SortOrder
+  toLat?: Prisma.SortOrder
+  toLon?: Prisma.SortOrder
+  toPlaceId?: Prisma.SortOrder
+  baseDistanceKm?: Prisma.SortOrder
   distanceKm?: Prisma.SortOrder
+  distanceSource?: Prisma.SortOrder
+  routeResultSource?: Prisma.SortOrder
+  distanceVerifiedAt?: Prisma.SortOrder
+  routeProfile?: Prisma.SortOrder
+  distanceOverrideReason?: Prisma.SortOrder
   litresRequested?: Prisma.SortOrder
+  appliedKmPerLitre?: Prisma.SortOrder
+  appliedBufferPercent?: Prisma.SortOrder
+  appliedMaxOverridePercent?: Prisma.SortOrder
+  appliedMaxTankLitres?: Prisma.SortOrder
+  recommendedLitres?: Prisma.SortOrder
+  variancePercent?: Prisma.SortOrder
+  varianceStatus?: Prisma.SortOrder
+  justificationNote?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
@@ -805,6 +1321,7 @@ export type FuelRequestMaxOrderByAggregateInput = {
   processedById?: Prisma.SortOrder
   processingRef?: Prisma.SortOrder
   litresReleased?: Prisma.SortOrder
+  releaseNote?: Prisma.SortOrder
   releaseVariance?: Prisma.SortOrder
   selfProcessed?: Prisma.SortOrder
   storedById?: Prisma.SortOrder
@@ -824,8 +1341,29 @@ export type FuelRequestMinOrderByAggregateInput = {
   staffId?: Prisma.SortOrder
   from?: Prisma.SortOrder
   to?: Prisma.SortOrder
+  tripType?: Prisma.SortOrder
+  fromLat?: Prisma.SortOrder
+  fromLon?: Prisma.SortOrder
+  fromPlaceId?: Prisma.SortOrder
+  toLat?: Prisma.SortOrder
+  toLon?: Prisma.SortOrder
+  toPlaceId?: Prisma.SortOrder
+  baseDistanceKm?: Prisma.SortOrder
   distanceKm?: Prisma.SortOrder
+  distanceSource?: Prisma.SortOrder
+  routeResultSource?: Prisma.SortOrder
+  distanceVerifiedAt?: Prisma.SortOrder
+  routeProfile?: Prisma.SortOrder
+  distanceOverrideReason?: Prisma.SortOrder
   litresRequested?: Prisma.SortOrder
+  appliedKmPerLitre?: Prisma.SortOrder
+  appliedBufferPercent?: Prisma.SortOrder
+  appliedMaxOverridePercent?: Prisma.SortOrder
+  appliedMaxTankLitres?: Prisma.SortOrder
+  recommendedLitres?: Prisma.SortOrder
+  variancePercent?: Prisma.SortOrder
+  varianceStatus?: Prisma.SortOrder
+  justificationNote?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
@@ -834,6 +1372,7 @@ export type FuelRequestMinOrderByAggregateInput = {
   processedById?: Prisma.SortOrder
   processingRef?: Prisma.SortOrder
   litresReleased?: Prisma.SortOrder
+  releaseNote?: Prisma.SortOrder
   releaseVariance?: Prisma.SortOrder
   selfProcessed?: Prisma.SortOrder
   storedById?: Prisma.SortOrder
@@ -848,8 +1387,19 @@ export type FuelRequestMinOrderByAggregateInput = {
 }
 
 export type FuelRequestSumOrderByAggregateInput = {
+  fromLat?: Prisma.SortOrder
+  fromLon?: Prisma.SortOrder
+  toLat?: Prisma.SortOrder
+  toLon?: Prisma.SortOrder
+  baseDistanceKm?: Prisma.SortOrder
   distanceKm?: Prisma.SortOrder
   litresRequested?: Prisma.SortOrder
+  appliedKmPerLitre?: Prisma.SortOrder
+  appliedBufferPercent?: Prisma.SortOrder
+  appliedMaxOverridePercent?: Prisma.SortOrder
+  appliedMaxTankLitres?: Prisma.SortOrder
+  recommendedLitres?: Prisma.SortOrder
+  variancePercent?: Prisma.SortOrder
   version?: Prisma.SortOrder
   litresReleased?: Prisma.SortOrder
 }
@@ -1027,16 +1577,8 @@ export type FuelRequestUncheckedUpdateManyWithoutClosedByNestedInput = {
   deleteMany?: Prisma.FuelRequestScalarWhereInput | Prisma.FuelRequestScalarWhereInput[]
 }
 
-export type DecimalFieldUpdateOperationsInput = {
-  set?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
-}
-
-export type EnumRequestStatusFieldUpdateOperationsInput = {
-  set?: $Enums.RequestStatus
+export type NullableEnumTripTypeFieldUpdateOperationsInput = {
+  set?: $Enums.TripType | null
 }
 
 export type NullableDecimalFieldUpdateOperationsInput = {
@@ -1045,6 +1587,22 @@ export type NullableDecimalFieldUpdateOperationsInput = {
   decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
   multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
   divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
+}
+
+export type EnumDistanceSourceFieldUpdateOperationsInput = {
+  set?: $Enums.DistanceSource
+}
+
+export type NullableEnumRouteResultSourceFieldUpdateOperationsInput = {
+  set?: $Enums.RouteResultSource | null
+}
+
+export type NullableEnumVarianceStatusFieldUpdateOperationsInput = {
+  set?: $Enums.VarianceStatus | null
+}
+
+export type EnumRequestStatusFieldUpdateOperationsInput = {
+  set?: $Enums.RequestStatus
 }
 
 export type NullableEnumClosedKindFieldUpdateOperationsInput = {
@@ -1072,8 +1630,29 @@ export type FuelRequestCreateWithoutStaffInput = {
   reference: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1081,6 +1660,7 @@ export type FuelRequestCreateWithoutStaffInput = {
   storedAt?: Date | string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   selfStored?: boolean
@@ -1101,8 +1681,29 @@ export type FuelRequestUncheckedCreateWithoutStaffInput = {
   reference: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1111,6 +1712,7 @@ export type FuelRequestUncheckedCreateWithoutStaffInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -1140,8 +1742,29 @@ export type FuelRequestCreateWithoutProcessedByInput = {
   reference: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1149,6 +1772,7 @@ export type FuelRequestCreateWithoutProcessedByInput = {
   storedAt?: Date | string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   selfStored?: boolean
@@ -1170,8 +1794,29 @@ export type FuelRequestUncheckedCreateWithoutProcessedByInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1179,6 +1824,7 @@ export type FuelRequestUncheckedCreateWithoutProcessedByInput = {
   storedAt?: Date | string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -1208,8 +1854,29 @@ export type FuelRequestCreateWithoutStoredByInput = {
   reference: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1217,6 +1884,7 @@ export type FuelRequestCreateWithoutStoredByInput = {
   storedAt?: Date | string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   selfStored?: boolean
@@ -1238,8 +1906,29 @@ export type FuelRequestUncheckedCreateWithoutStoredByInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1248,6 +1937,7 @@ export type FuelRequestUncheckedCreateWithoutStoredByInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   selfStored?: boolean
@@ -1276,8 +1966,29 @@ export type FuelRequestCreateWithoutClosedByInput = {
   reference: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1285,6 +1996,7 @@ export type FuelRequestCreateWithoutClosedByInput = {
   storedAt?: Date | string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   selfStored?: boolean
@@ -1306,8 +2018,29 @@ export type FuelRequestUncheckedCreateWithoutClosedByInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1316,6 +2049,7 @@ export type FuelRequestUncheckedCreateWithoutClosedByInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -1364,8 +2098,29 @@ export type FuelRequestScalarWhereInput = {
   staffId?: Prisma.UuidFilter<"FuelRequest"> | string
   from?: Prisma.StringFilter<"FuelRequest"> | string
   to?: Prisma.StringFilter<"FuelRequest"> | string
+  tripType?: Prisma.EnumTripTypeNullableFilter<"FuelRequest"> | $Enums.TripType | null
+  fromLat?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  toLat?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  baseDistanceKm?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFilter<"FuelRequest"> | $Enums.DistanceSource
+  routeResultSource?: Prisma.EnumRouteResultSourceNullableFilter<"FuelRequest"> | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.DateTimeNullableFilter<"FuelRequest"> | Date | string | null
+  routeProfile?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
+  distanceOverrideReason?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   litresRequested?: Prisma.DecimalFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.EnumVarianceStatusNullableFilter<"FuelRequest"> | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   status?: Prisma.EnumRequestStatusFilter<"FuelRequest"> | $Enums.RequestStatus
   version?: Prisma.IntFilter<"FuelRequest"> | number
   submittedAt?: Prisma.DateTimeFilter<"FuelRequest"> | Date | string
@@ -1374,6 +2129,7 @@ export type FuelRequestScalarWhereInput = {
   processedById?: Prisma.UuidNullableFilter<"FuelRequest"> | string | null
   processingRef?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   litresReleased?: Prisma.DecimalNullableFilter<"FuelRequest"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.StringNullableFilter<"FuelRequest"> | string | null
   releaseVariance?: Prisma.BoolFilter<"FuelRequest"> | boolean
   selfProcessed?: Prisma.BoolFilter<"FuelRequest"> | boolean
   storedById?: Prisma.UuidNullableFilter<"FuelRequest"> | string | null
@@ -1440,8 +2196,29 @@ export type FuelRequestCreateWithoutAuditEventsInput = {
   reference: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1449,6 +2226,7 @@ export type FuelRequestCreateWithoutAuditEventsInput = {
   storedAt?: Date | string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   selfStored?: boolean
@@ -1470,8 +2248,29 @@ export type FuelRequestUncheckedCreateWithoutAuditEventsInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1480,6 +2279,7 @@ export type FuelRequestUncheckedCreateWithoutAuditEventsInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -1514,8 +2314,29 @@ export type FuelRequestUpdateWithoutAuditEventsInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1523,6 +2344,7 @@ export type FuelRequestUpdateWithoutAuditEventsInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1544,8 +2366,29 @@ export type FuelRequestUncheckedUpdateWithoutAuditEventsInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1554,6 +2397,7 @@ export type FuelRequestUncheckedUpdateWithoutAuditEventsInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1572,8 +2416,29 @@ export type FuelRequestCreateManyStaffInput = {
   reference: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1582,6 +2447,7 @@ export type FuelRequestCreateManyStaffInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -1601,8 +2467,29 @@ export type FuelRequestCreateManyProcessedByInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1610,6 +2497,7 @@ export type FuelRequestCreateManyProcessedByInput = {
   storedAt?: Date | string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -1629,8 +2517,29 @@ export type FuelRequestCreateManyStoredByInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1639,6 +2548,7 @@ export type FuelRequestCreateManyStoredByInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   selfStored?: boolean
@@ -1657,8 +2567,29 @@ export type FuelRequestCreateManyClosedByInput = {
   staffId: string
   from: string
   to: string
+  tripType?: $Enums.TripType | null
+  fromLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: string | null
+  toLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: string | null
+  baseDistanceKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm: runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: $Enums.DistanceSource
+  routeResultSource?: $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Date | string | null
+  routeProfile?: string | null
+  distanceOverrideReason?: string | null
   litresRequested: runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: $Enums.VarianceStatus | null
+  justificationNote?: string | null
   status?: $Enums.RequestStatus
   version?: number
   submittedAt: Date | string
@@ -1667,6 +2598,7 @@ export type FuelRequestCreateManyClosedByInput = {
   processedById?: string | null
   processingRef?: string | null
   litresReleased?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: string | null
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: string | null
@@ -1684,8 +2616,29 @@ export type FuelRequestUpdateWithoutStaffInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1693,6 +2646,7 @@ export type FuelRequestUpdateWithoutStaffInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1713,8 +2667,29 @@ export type FuelRequestUncheckedUpdateWithoutStaffInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1723,6 +2698,7 @@ export type FuelRequestUncheckedUpdateWithoutStaffInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1742,8 +2718,29 @@ export type FuelRequestUncheckedUpdateManyWithoutStaffInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1752,6 +2749,7 @@ export type FuelRequestUncheckedUpdateManyWithoutStaffInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1770,8 +2768,29 @@ export type FuelRequestUpdateWithoutProcessedByInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1779,6 +2798,7 @@ export type FuelRequestUpdateWithoutProcessedByInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1800,8 +2820,29 @@ export type FuelRequestUncheckedUpdateWithoutProcessedByInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1809,6 +2850,7 @@ export type FuelRequestUncheckedUpdateWithoutProcessedByInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1829,8 +2871,29 @@ export type FuelRequestUncheckedUpdateManyWithoutProcessedByInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1838,6 +2901,7 @@ export type FuelRequestUncheckedUpdateManyWithoutProcessedByInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1856,8 +2920,29 @@ export type FuelRequestUpdateWithoutStoredByInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1865,6 +2950,7 @@ export type FuelRequestUpdateWithoutStoredByInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1886,8 +2972,29 @@ export type FuelRequestUncheckedUpdateWithoutStoredByInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1896,6 +3003,7 @@ export type FuelRequestUncheckedUpdateWithoutStoredByInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1915,8 +3023,29 @@ export type FuelRequestUncheckedUpdateManyWithoutStoredByInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1925,6 +3054,7 @@ export type FuelRequestUncheckedUpdateManyWithoutStoredByInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1942,8 +3072,29 @@ export type FuelRequestUpdateWithoutClosedByInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1951,6 +3102,7 @@ export type FuelRequestUpdateWithoutClosedByInput = {
   storedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfStored?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1972,8 +3124,29 @@ export type FuelRequestUncheckedUpdateWithoutClosedByInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1982,6 +3155,7 @@ export type FuelRequestUncheckedUpdateWithoutClosedByInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2001,8 +3175,29 @@ export type FuelRequestUncheckedUpdateManyWithoutClosedByInput = {
   staffId?: Prisma.StringFieldUpdateOperationsInput | string
   from?: Prisma.StringFieldUpdateOperationsInput | string
   to?: Prisma.StringFieldUpdateOperationsInput | string
+  tripType?: Prisma.NullableEnumTripTypeFieldUpdateOperationsInput | $Enums.TripType | null
+  fromLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fromPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toLon?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  toPlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseDistanceKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   distanceKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  distanceSource?: Prisma.EnumDistanceSourceFieldUpdateOperationsInput | $Enums.DistanceSource
+  routeResultSource?: Prisma.NullableEnumRouteResultSourceFieldUpdateOperationsInput | $Enums.RouteResultSource | null
+  distanceVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  routeProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  distanceOverrideReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresRequested?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  appliedKmPerLitre?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedBufferPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxOverridePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  appliedMaxTankLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  recommendedLitres?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  variancePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  varianceStatus?: Prisma.NullableEnumVarianceStatusFieldUpdateOperationsInput | $Enums.VarianceStatus | null
+  justificationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumRequestStatusFieldUpdateOperationsInput | $Enums.RequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2011,6 +3206,7 @@ export type FuelRequestUncheckedUpdateManyWithoutClosedByInput = {
   processedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   processingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   litresReleased?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  releaseNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseVariance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   selfProcessed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2060,8 +3256,29 @@ export type FuelRequestSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   staffId?: boolean
   from?: boolean
   to?: boolean
+  tripType?: boolean
+  fromLat?: boolean
+  fromLon?: boolean
+  fromPlaceId?: boolean
+  toLat?: boolean
+  toLon?: boolean
+  toPlaceId?: boolean
+  baseDistanceKm?: boolean
   distanceKm?: boolean
+  distanceSource?: boolean
+  routeResultSource?: boolean
+  distanceVerifiedAt?: boolean
+  routeProfile?: boolean
+  distanceOverrideReason?: boolean
   litresRequested?: boolean
+  appliedKmPerLitre?: boolean
+  appliedBufferPercent?: boolean
+  appliedMaxOverridePercent?: boolean
+  appliedMaxTankLitres?: boolean
+  recommendedLitres?: boolean
+  variancePercent?: boolean
+  varianceStatus?: boolean
+  justificationNote?: boolean
   status?: boolean
   version?: boolean
   submittedAt?: boolean
@@ -2070,6 +3287,7 @@ export type FuelRequestSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   processedById?: boolean
   processingRef?: boolean
   litresReleased?: boolean
+  releaseNote?: boolean
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: boolean
@@ -2095,8 +3313,29 @@ export type FuelRequestSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   staffId?: boolean
   from?: boolean
   to?: boolean
+  tripType?: boolean
+  fromLat?: boolean
+  fromLon?: boolean
+  fromPlaceId?: boolean
+  toLat?: boolean
+  toLon?: boolean
+  toPlaceId?: boolean
+  baseDistanceKm?: boolean
   distanceKm?: boolean
+  distanceSource?: boolean
+  routeResultSource?: boolean
+  distanceVerifiedAt?: boolean
+  routeProfile?: boolean
+  distanceOverrideReason?: boolean
   litresRequested?: boolean
+  appliedKmPerLitre?: boolean
+  appliedBufferPercent?: boolean
+  appliedMaxOverridePercent?: boolean
+  appliedMaxTankLitres?: boolean
+  recommendedLitres?: boolean
+  variancePercent?: boolean
+  varianceStatus?: boolean
+  justificationNote?: boolean
   status?: boolean
   version?: boolean
   submittedAt?: boolean
@@ -2105,6 +3344,7 @@ export type FuelRequestSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   processedById?: boolean
   processingRef?: boolean
   litresReleased?: boolean
+  releaseNote?: boolean
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: boolean
@@ -2128,8 +3368,29 @@ export type FuelRequestSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   staffId?: boolean
   from?: boolean
   to?: boolean
+  tripType?: boolean
+  fromLat?: boolean
+  fromLon?: boolean
+  fromPlaceId?: boolean
+  toLat?: boolean
+  toLon?: boolean
+  toPlaceId?: boolean
+  baseDistanceKm?: boolean
   distanceKm?: boolean
+  distanceSource?: boolean
+  routeResultSource?: boolean
+  distanceVerifiedAt?: boolean
+  routeProfile?: boolean
+  distanceOverrideReason?: boolean
   litresRequested?: boolean
+  appliedKmPerLitre?: boolean
+  appliedBufferPercent?: boolean
+  appliedMaxOverridePercent?: boolean
+  appliedMaxTankLitres?: boolean
+  recommendedLitres?: boolean
+  variancePercent?: boolean
+  varianceStatus?: boolean
+  justificationNote?: boolean
   status?: boolean
   version?: boolean
   submittedAt?: boolean
@@ -2138,6 +3399,7 @@ export type FuelRequestSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   processedById?: boolean
   processingRef?: boolean
   litresReleased?: boolean
+  releaseNote?: boolean
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: boolean
@@ -2161,8 +3423,29 @@ export type FuelRequestSelectScalar = {
   staffId?: boolean
   from?: boolean
   to?: boolean
+  tripType?: boolean
+  fromLat?: boolean
+  fromLon?: boolean
+  fromPlaceId?: boolean
+  toLat?: boolean
+  toLon?: boolean
+  toPlaceId?: boolean
+  baseDistanceKm?: boolean
   distanceKm?: boolean
+  distanceSource?: boolean
+  routeResultSource?: boolean
+  distanceVerifiedAt?: boolean
+  routeProfile?: boolean
+  distanceOverrideReason?: boolean
   litresRequested?: boolean
+  appliedKmPerLitre?: boolean
+  appliedBufferPercent?: boolean
+  appliedMaxOverridePercent?: boolean
+  appliedMaxTankLitres?: boolean
+  recommendedLitres?: boolean
+  variancePercent?: boolean
+  varianceStatus?: boolean
+  justificationNote?: boolean
   status?: boolean
   version?: boolean
   submittedAt?: boolean
@@ -2171,6 +3454,7 @@ export type FuelRequestSelectScalar = {
   processedById?: boolean
   processingRef?: boolean
   litresReleased?: boolean
+  releaseNote?: boolean
   releaseVariance?: boolean
   selfProcessed?: boolean
   storedById?: boolean
@@ -2184,7 +3468,7 @@ export type FuelRequestSelectScalar = {
   raisedByFinance?: boolean
 }
 
-export type FuelRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "reference" | "staffId" | "from" | "to" | "distanceKm" | "litresRequested" | "status" | "version" | "submittedAt" | "processedAt" | "storedAt" | "processedById" | "processingRef" | "litresReleased" | "releaseVariance" | "selfProcessed" | "storedById" | "selfStored" | "selfReviewAck" | "closedKind" | "closedAt" | "closedById" | "closeNote" | "outlierFlag" | "raisedByFinance", ExtArgs["result"]["fuelRequest"]>
+export type FuelRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "reference" | "staffId" | "from" | "to" | "tripType" | "fromLat" | "fromLon" | "fromPlaceId" | "toLat" | "toLon" | "toPlaceId" | "baseDistanceKm" | "distanceKm" | "distanceSource" | "routeResultSource" | "distanceVerifiedAt" | "routeProfile" | "distanceOverrideReason" | "litresRequested" | "appliedKmPerLitre" | "appliedBufferPercent" | "appliedMaxOverridePercent" | "appliedMaxTankLitres" | "recommendedLitres" | "variancePercent" | "varianceStatus" | "justificationNote" | "status" | "version" | "submittedAt" | "processedAt" | "storedAt" | "processedById" | "processingRef" | "litresReleased" | "releaseNote" | "releaseVariance" | "selfProcessed" | "storedById" | "selfStored" | "selfReviewAck" | "closedKind" | "closedAt" | "closedById" | "closeNote" | "outlierFlag" | "raisedByFinance", ExtArgs["result"]["fuelRequest"]>
 export type FuelRequestInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   staff?: boolean | Prisma.StaffDefaultArgs<ExtArgs>
   processedBy?: boolean | Prisma.FuelRequest$processedByArgs<ExtArgs>
@@ -2221,8 +3505,29 @@ export type $FuelRequestPayload<ExtArgs extends runtime.Types.Extensions.Interna
     staffId: string
     from: string
     to: string
+    tripType: $Enums.TripType | null
+    fromLat: runtime.Decimal | null
+    fromLon: runtime.Decimal | null
+    fromPlaceId: string | null
+    toLat: runtime.Decimal | null
+    toLon: runtime.Decimal | null
+    toPlaceId: string | null
+    baseDistanceKm: runtime.Decimal | null
     distanceKm: runtime.Decimal
+    distanceSource: $Enums.DistanceSource
+    routeResultSource: $Enums.RouteResultSource | null
+    distanceVerifiedAt: Date | null
+    routeProfile: string | null
+    distanceOverrideReason: string | null
     litresRequested: runtime.Decimal
+    appliedKmPerLitre: runtime.Decimal | null
+    appliedBufferPercent: runtime.Decimal | null
+    appliedMaxOverridePercent: runtime.Decimal | null
+    appliedMaxTankLitres: runtime.Decimal | null
+    recommendedLitres: runtime.Decimal | null
+    variancePercent: runtime.Decimal | null
+    varianceStatus: $Enums.VarianceStatus | null
+    justificationNote: string | null
     status: $Enums.RequestStatus
     version: number
     submittedAt: Date
@@ -2231,6 +3536,7 @@ export type $FuelRequestPayload<ExtArgs extends runtime.Types.Extensions.Interna
     processedById: string | null
     processingRef: string | null
     litresReleased: runtime.Decimal | null
+    releaseNote: string | null
     releaseVariance: boolean
     selfProcessed: boolean
     storedById: string | null
@@ -2675,8 +3981,29 @@ export interface FuelRequestFieldRefs {
   readonly staffId: Prisma.FieldRef<"FuelRequest", 'String'>
   readonly from: Prisma.FieldRef<"FuelRequest", 'String'>
   readonly to: Prisma.FieldRef<"FuelRequest", 'String'>
+  readonly tripType: Prisma.FieldRef<"FuelRequest", 'TripType'>
+  readonly fromLat: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly fromLon: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly fromPlaceId: Prisma.FieldRef<"FuelRequest", 'String'>
+  readonly toLat: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly toLon: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly toPlaceId: Prisma.FieldRef<"FuelRequest", 'String'>
+  readonly baseDistanceKm: Prisma.FieldRef<"FuelRequest", 'Decimal'>
   readonly distanceKm: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly distanceSource: Prisma.FieldRef<"FuelRequest", 'DistanceSource'>
+  readonly routeResultSource: Prisma.FieldRef<"FuelRequest", 'RouteResultSource'>
+  readonly distanceVerifiedAt: Prisma.FieldRef<"FuelRequest", 'DateTime'>
+  readonly routeProfile: Prisma.FieldRef<"FuelRequest", 'String'>
+  readonly distanceOverrideReason: Prisma.FieldRef<"FuelRequest", 'String'>
   readonly litresRequested: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly appliedKmPerLitre: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly appliedBufferPercent: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly appliedMaxOverridePercent: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly appliedMaxTankLitres: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly recommendedLitres: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly variancePercent: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly varianceStatus: Prisma.FieldRef<"FuelRequest", 'VarianceStatus'>
+  readonly justificationNote: Prisma.FieldRef<"FuelRequest", 'String'>
   readonly status: Prisma.FieldRef<"FuelRequest", 'RequestStatus'>
   readonly version: Prisma.FieldRef<"FuelRequest", 'Int'>
   readonly submittedAt: Prisma.FieldRef<"FuelRequest", 'DateTime'>
@@ -2685,6 +4012,7 @@ export interface FuelRequestFieldRefs {
   readonly processedById: Prisma.FieldRef<"FuelRequest", 'String'>
   readonly processingRef: Prisma.FieldRef<"FuelRequest", 'String'>
   readonly litresReleased: Prisma.FieldRef<"FuelRequest", 'Decimal'>
+  readonly releaseNote: Prisma.FieldRef<"FuelRequest", 'String'>
   readonly releaseVariance: Prisma.FieldRef<"FuelRequest", 'Boolean'>
   readonly selfProcessed: Prisma.FieldRef<"FuelRequest", 'Boolean'>
   readonly storedById: Prisma.FieldRef<"FuelRequest", 'String'>

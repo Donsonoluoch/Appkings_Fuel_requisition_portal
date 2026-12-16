@@ -416,14 +416,6 @@ export type EnumRoleFieldUpdateOperationsInput = {
   set?: $Enums.Role
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
-}
-
 export type StaffCreateNestedOneWithoutCredentialInput = {
   create?: Prisma.XOR<Prisma.StaffCreateWithoutCredentialInput, Prisma.StaffUncheckedCreateWithoutCredentialInput>
   connectOrCreate?: Prisma.StaffCreateOrConnectWithoutCredentialInput

@@ -1,7 +1,7 @@
 # AppKINGS Fuel Requisition Portal — Build Specification v4
 
 **Version:** 4 (replaces all prior versions)
-**Date:** 2026-12-08
+**Date:** 2026-12-14
 **Based on:** Steering prompt "three-actor workflow, least privilege, audit trail"
 
 ---
@@ -27,7 +27,7 @@
 |-------------|-----|---------|
 | `STAFF` | Employees | Request fuel, track own requests |
 | `ADMIN` | Requisition Admin | **Processes** requests, manages STAFF accounts (strict limits) |
-| `FINANCE_MANAGER` | Finance Manager | **Stores** processed requisitions; owns weekly tally, CSV export, audit oversight |
+| `FINANCE_MANAGER` | Finance Manager | **Stores** processed requisitions; owns weekly tally, CSV export, audit oversight, consumption report |
 
 - One role per person. Roles never chosen by user.
 - **Exactly one active Admin** (roster seed enforces; warns of single point of failure).
@@ -71,7 +71,7 @@ Requested → (ADMIN + ref + amount) → Processed → (FINANCE_MANAGER) → Sto
 | Submit own request | ✅ | ✅ | ✅ |
 | View own requests | ✅ | ✅ | ✅ |
 | Withdraw own while Requested | ✅ | ✅ | ✅ |
-| View Requested of others | ❌ | ✅ | ❌ |
+| View Requested of others | ❌ | ✅ | ❌ (own only) |
 | Mark Processed (ref + amount) | ❌ | ✅ | ❌ |
 | Decline (note required) | ❌ | ✅ (not own) | ❌ |
 | View Processed of others | ❌ | ✅ (read-only) | ✅ |
@@ -120,7 +120,7 @@ Requested → (ADMIN + ref + amount) → Processed → (FINANCE_MANAGER) → Sto
 ## 7. Three-Layer Enforcement
 
 1. **UI:** Hide what role cannot do (convenience only).
-2. **Application:** One table-driven `can(actor, action, resource)` called by Store on every op. Actor from session, never request body. Dedicated methods (`markProcessed`, `markStored`, `declineRequest`, `withdrawRequest`, `createStaff`, `resetStaffCredential`) — not generic update.
+2. **Application:** One table-driven `can(actor, action, resource)` in `src/lib/policy.ts` called by Store on every op. Actor from session, never request body. Dedicated methods (`markProcessed`, `markStored`, `declineRequest`, `withdrawRequest`, `createStaff`, `resetStaffCredential`) — not generic update.
 3. **Database:** Trigger rejects unless actor role matches. At transaction start: `set_config('app.actor_id', $1, true), set_config('app.actor_role', $2, true)`. Trigger must:
    - Reject Requested→Processed unless ADMIN + `processingRef` + `litresReleased` present
    - Reject Processed→Stored unless FM
@@ -141,7 +141,7 @@ Requested → (ADMIN + ref + amount) → Processed → (FINANCE_MANAGER) → Sto
 ## 8. Processing Record (D-C)
 
 - `processingRef`: required text, trimmed, 3–40 chars, **unique** across all requests.
-- `litresReleased`: required, >0, ≤2 decimals, never above `maxLitres`.
+- `litresReleased`: required, >0, ≤2 decimals, never above `maxLitres` (500).
 - Variance flag: if `litresReleased` differs from `litresRequested` by > configurable % (DEFAULT-Q11: 10%), set `releaseVariance`, show marker to FM. Never blocks — **except** self-processed (Section 5 control 3).
 - Audit event for processing records reference + amount released.
 
@@ -188,9 +188,12 @@ Requested → (ADMIN + ref + amount) → Processed → (FINANCE_MANAGER) → Sto
 - `Role`: add `ADMIN`
 - `ClosedKind` enum: `DECLINED`, `WITHDRAWN`
 - `FuelRequest`: add nullable `processedById`, `storedById` (FK to Staff, own relation, `onDelete: Restrict`); `processingRef` (VarChar(40), unique, nullable until processed); `litresReleased` (Decimal(7,2), nullable until processed); `releaseVariance`, `selfProcessed`, `selfStored`, `selfReviewAck` (Boolean, default false); `closedKind`, `closedAt`, `closedById`, `closeNote`
-- `AuditAction`: add `REQUEST_PROCESSED`, `REQUEST_STORED`, `REQUEST_DECLINED`, `REQUEST_WITHDRAWN`, `AUTHZ_DENIED`, `ROLE_CHANGED`, `AUDIT_VIEWED`, `REPORT_VIEWED`
-- `AuditEvent`: add `actorRole` (role at that moment), `outcome` (`ALLOWED`/`DENIED`/`FAILED`), `correlationId` (UUID), `selfAction` (Boolean), `prevHash`, `hash` (tamper evidence)
-- Indexes: `@@index([processedAt])`, `@@index([staffId, processedAt])` on `FuelRequest`
+- `AuditAction`: add `REQUEST_PROCESSED`, `REQUEST_STORED`, `REQUEST_DECLINED`, `REQUEST_WITHDRAWN`, `AUTHZ_DENIED`, `ROLE_CHANGED`, `AUDIT_VIEWED`, `REPORT_VIEWED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT`, `ACCOUNT_ACTIVATED`, `ACTIVATION_FAILED`, `ACCOUNT_LOCKED`, `PASSWORD_CHANGED`, `CREDENTIAL_ISSUED`, `SESSION_EXPIRED`
+- `AuditEvent`: add `actorRole` (role at that moment), `outcome` (`ALLOWED`/`DENIED`/`FAILED`), `correlationId` (UUID), `selfAction` (Boolean), `prevHash`, `hash` (tamper evidence), `fuelRequestId` (FK to FuelRequest)
+- `Credential` model: `staffId` (PK), `passwordHash`, `passwordChangedAt`, `activationHash`, `activationIssuedAt`, `activationExpiresAt`, `activationFailedAttempts`, `activationLockedUntil`, `failedAttempts`, `lockedUntil`, `lastLoginAt`, `previousLoginAt`, `resetNoticeAt`, `updatedAt`
+- `Session` model: `id` (SHA-256 of session token), `staffId`, `csrfHash`, `createdAt`, `lastSeenAt`, `idleExpiresAt`, `absoluteExpiresAt`, `revokedAt`
+- `AuthThrottle` model: `key`, `count`, `windowStart`
+- Indexes: `@@index([processedAt])`, `@@index([staffId, processedAt])` on `FuelRequest`; `@@index([actorId, timestamp])`, `@@index([requestId, timestamp])`, `@@index([correlationId])` on `AuditEvent`
 - Migration for role-aware triggers + grants for new tables/columns
 
 ---
@@ -200,7 +203,7 @@ Requested → (ADMIN + ref + amount) → Processed → (FINANCE_MANAGER) → Sto
 ### Audit Trail
 - Log every state change: actor, actor role, action, request ref, from/to status, outcome, time (UTC, shown EAT), correlation ID, processing ref + amount. Mark `selfAction` on Section 5 cases, show prominently.
 - Log denied attempts (`AUTHZ_DENIED`): wrong-role transitions, other's requests, Admin trying to change role/reset protected.
-- Log sensitive reads: CSV exports, audit-log views.
+- Log sensitive reads: CSV exports, audit-log views, report views.
 - Append-only (trigger + grants). **Tamper evidence (SHOULD):** hash of previous event; verification routine reports first broken link; FM can run it.
 - History view per request: timeline of who did what when. Staff sees role+time (e.g., "Processed by Admin, 14 Jan 09:12"), not names.
 - Off-db copy (SHOULD): scheduled export to storage app role cannot write. Retention: Q10.
@@ -208,8 +211,9 @@ Requested → (ADMIN + ref + amount) → Processed → (FINANCE_MANAGER) → Sto
 ### UI
 - Prototype "Viewing as" switcher: Staff, Admin, FM.
 - **Admin screen:** week's Requested queue + carry-over. "Mark Processed" form requires ref + amount. Bulk allowed (DEFAULT-Q5) but each needs own ref+amount; self-processed excluded. "Decline" requires note. Separate **Staff accounts** screen for Admin's permitted actions.
-- **FM screen:** Processed queue (ref, amount, variance/self-processed markers), "Mark Stored" (ack where required), weekly tally, carry-over, **Self-raised panel**, CSV export, **Account activity** panel.
+- **FM screen:** Processed queue (ref, amount, variance/self-processed markers), "Mark Stored" (ack where required), weekly tally, carry-over, **Self-raised panel**, CSV export, **Account activity** panel, Consumption report.
 - **Staff screen:** My Requests with status, role+time line, decline note.
+- **Login/Activation:** Payroll number (ASL-PF001 format normalization), password, CSRF protection, session management, throttle limits.
 
 ### Roster & Seeding
 - Roster CSV has `role` column. Seed requires exactly 1 active Admin + ≥1 active FM. Warns single Admin = point of failure. Creates staff only, never credentials. Real roster stays out of git.

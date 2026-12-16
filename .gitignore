@@ -51,3 +51,4 @@ steering-prompt-authentication.md
 *.csv
 data
 activation_codes.txt
+*prompt*

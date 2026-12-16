@@ -8,7 +8,8 @@ import { Badge, GenericBadge } from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Table, Column } from '@/components/ui/Table';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { FuelRequestForm } from '@/components/requests/FuelRequestForm';
+import { DistanceDisplay } from '@/components/requests/DistanceDisplay';
+import { FuelSettingsPanel } from '@/components/settings/FuelSettingsPanel';
 import type { AdminWeeklyCounts, AuditEntry, FuelRequest, PaginatedResult, User, StaffMember } from '@/types';
 
 interface AdminPageClientProps {
@@ -39,9 +40,9 @@ export default function AdminPageClient({
   const [weeklyCounts, setWeeklyCounts] = useState<AdminWeeklyCounts | null>(null);
   const [weeklyCountsError, setWeeklyCountsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'requests' | 'submit' | 'list' | 'create' | 'audit'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'submit' | 'list' | 'create' | 'audit' | 'settings'>('requests');
   const [processingRequest, setProcessingRequest] = useState<FuelRequest | null>(null);
-  const [processingForm, setProcessingForm] = useState({ processingRef: '', litresReleased: '' });
+  const [processingForm, setProcessingForm] = useState({ processingRef: '', litresReleased: '', releaseNote: '' });
   const [processingError, setProcessingError] = useState<string | null>(null);
   const [processingSubmitting, setProcessingSubmitting] = useState(false);
   const [decliningRequest, setDecliningRequest] = useState<FuelRequest | null>(null);
@@ -305,6 +306,7 @@ export default function AdminPageClient({
           expectedVersion: processingRequest.version,
           processingRef: processingForm.processingRef.trim(),
           litresReleased: Number(processingForm.litresReleased),
+          releaseNote: processingForm.releaseNote.trim(),
         }),
       });
       const data = await response.json();
@@ -316,7 +318,7 @@ export default function AdminPageClient({
         items: prev.items.map(request => request.id === data.request.id ? data.request : request),
       }));
       setProcessingRequest(null);
-      setProcessingForm({ processingRef: '', litresReleased: '' });
+      setProcessingForm({ processingRef: '', litresReleased: '', releaseNote: '' });
     } catch (error) {
       setProcessingError(error instanceof Error ? error.message : 'Failed to process request');
     } finally {
@@ -395,7 +397,7 @@ export default function AdminPageClient({
     { key: 'staffName', header: 'Staff' },
     { key: 'from', header: 'From' },
     { key: 'to', header: 'To' },
-    { key: 'distanceKm', header: 'Distance (km)', render: row => row.distanceKm.toFixed(2) },
+    { key: 'distanceKm', header: 'Distance (km)', render: row => <DistanceDisplay request={row} /> },
     { key: 'litresRequested', header: 'Requested (L)', render: row => row.litresRequested.toFixed(2) },
     {
       key: 'status',
@@ -421,7 +423,7 @@ export default function AdminPageClient({
                 onClick={() => {
                   setDecliningRequest(null);
                   setProcessingRequest(row);
-                  setProcessingForm({ processingRef: '', litresReleased: row.litresRequested.toFixed(2) });
+                  setProcessingForm({ processingRef: '', litresReleased: row.litresRequested.toFixed(2), releaseNote: '' });
                   setProcessingError(null);
                 }}
               >
@@ -529,6 +531,13 @@ export default function AdminPageClient({
     },
   ];
 
+  const releaseNoteRequired = Boolean(
+    processingRequest?.recommendedLitres !== undefined
+    && processingRequest.appliedMaxOverridePercent !== undefined
+    && Number(processingForm.litresReleased) > processingRequest.recommendedLitres
+      * (1 + processingRequest.appliedMaxOverridePercent / 100)
+  );
+
   return (
     <MainLayout
       user={user}
@@ -594,7 +603,19 @@ export default function AdminPageClient({
           >
             My Audit Trail
           </button>
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === 'settings'
+                ? 'border-[#B5441F] text-[#B5441F]'
+                : 'border-transparent text-[#888] dark:text-[#666] hover:text-[#1E2023] dark:hover:text-white'
+            }`}
+          >
+            Fuel Settings
+          </button>
         </div>
+
+        {activeTab === 'settings' && <FuelSettingsPanel canEdit={false} />}
 
         {activeTab === 'requests' && (
           <div className="space-y-6">
@@ -649,6 +670,21 @@ export default function AdminPageClient({
                         required
                       />
                     </div>
+                    <label className="block text-sm font-medium text-[#1E2023] dark:text-white">
+                      Release note {releaseNoteRequired ? '*' : '(optional)'}
+                      <textarea
+                        value={processingForm.releaseNote}
+                        onChange={event => setProcessingForm(previous => ({ ...previous, releaseNote: event.target.value }))}
+                        maxLength={300}
+                        minLength={releaseNoteRequired || processingForm.releaseNote.length > 0 ? 10 : undefined}
+                        required={releaseNoteRequired}
+                        rows={3}
+                        className="mt-1 block w-full rounded-lg border border-[#E5E5E5] bg-white p-3 dark:border-[#26292D] dark:bg-[#1E2023]"
+                      />
+                      <span className="mt-1 block text-xs text-[#888]">
+                        {releaseNoteRequired ? 'Required: explain why the released amount exceeds the allowance (10–300 characters).' : 'Optional; if provided, use 10–300 characters. Required when released litres exceed the approved variance allowance.'}
+                      </span>
+                    </label>
                     {processingError && (
                       <div className="text-red-600 dark:text-red-400 text-sm" role="alert">
                         {processingError}
@@ -731,16 +767,12 @@ export default function AdminPageClient({
         )}
 
         {activeTab === 'submit' && (
-          <div className="max-w-2xl">
-            <FuelRequestForm
-              onCreated={request => {
-                setRequests(previous => ({
-                  ...previous,
-                  items: [request, ...previous.items],
-                  total: previous.total + 1,
-                }));
-              }}
-            />
+          <div className="max-w-2xl rounded-xl border border-[#E5E5E5] bg-white p-6 dark:border-[#26292D] dark:bg-[#1E2023]">
+            <h2 className="text-xl font-semibold">Create a verified fuel request</h2>
+            <p className="mt-2 text-sm text-[#888]">Choose verified locations and review the server-calculated route and fuel estimate before submission.</p>
+            <a href="/staff/new-request" className="mt-5 inline-flex rounded-lg bg-[#B5441F] px-5 py-2.5 font-medium text-white">
+              Start a new request
+            </a>
           </div>
         )}
 

@@ -13,7 +13,6 @@ import type {
   StaffTally,
   StatusBoardColumn,
   CarryOverRequest,
-  SubmitRequestInput,
   CancelRequestInput,
   ExportCsvInput,
   PaginationParams,
@@ -29,6 +28,8 @@ import type {
   ConsumptionReportInput,
   ConsumptionReport,
   ConsumptionRow,
+  FuelSettings,
+  FuelSettingsUpdateInput,
 } from '../types';
 import { can } from './policy';
 import { getServerAuthProvider } from './auth-server';
@@ -36,8 +37,11 @@ import { CONFIG } from '../types';
 import { toEAT, fromEAT, getWeekBoundsEAT } from './date-utils';
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '@/generated/prisma/client';
+import type { AuditAction as PrismaAuditAction } from '@/generated/prisma/enums';
 import { issueActivationCode, prisma } from './auth';
 import { normalizePayrollNumber } from './auth-utils';
+import { estimateRequestedFuel, isReleaseAboveAllowance } from './fuel-estimate';
+import { estimateFromConfirmation, type RouteConfirmation } from './route-validation';
 
 // ============================================
 // Utility functions
@@ -85,8 +89,29 @@ function mapRequest(record: RequestRecord): FuelRequest {
     staffName: record.staff.name,
     from: record.from,
     to: record.to,
+    fromLat: record.fromLat === null ? undefined : Number(record.fromLat),
+    fromLon: record.fromLon === null ? undefined : Number(record.fromLon),
+    fromPlaceId: record.fromPlaceId ?? undefined,
+    toLat: record.toLat === null ? undefined : Number(record.toLat),
+    toLon: record.toLon === null ? undefined : Number(record.toLon),
+    toPlaceId: record.toPlaceId ?? undefined,
+    tripType: record.tripType ?? undefined,
+    baseDistanceKm: record.baseDistanceKm === null ? undefined : Number(record.baseDistanceKm),
     distanceKm: Number(record.distanceKm),
+    distanceSource: record.distanceSource,
+    routeResultSource: record.routeResultSource ?? undefined,
+    distanceVerifiedAt: record.distanceVerifiedAt?.toISOString(),
+    routeProfile: record.routeProfile ?? undefined,
+    distanceOverrideReason: record.distanceOverrideReason ?? undefined,
     litresRequested: Number(record.litresRequested),
+    appliedKmPerLitre: record.appliedKmPerLitre === null ? undefined : Number(record.appliedKmPerLitre),
+    appliedBufferPercent: record.appliedBufferPercent === null ? undefined : Number(record.appliedBufferPercent),
+    appliedMaxOverridePercent: record.appliedMaxOverridePercent === null ? undefined : Number(record.appliedMaxOverridePercent),
+    appliedMaxTankLitres: record.appliedMaxTankLitres === null ? undefined : Number(record.appliedMaxTankLitres),
+    recommendedLitres: record.recommendedLitres === null ? undefined : Number(record.recommendedLitres),
+    variancePercent: record.variancePercent === null ? undefined : Number(record.variancePercent),
+    varianceStatus: record.varianceStatus ?? undefined,
+    justificationNote: record.justificationNote ?? undefined,
     status: record.status,
     version: record.version,
     submittedAt: record.submittedAt.toISOString(),
@@ -96,6 +121,12 @@ function mapRequest(record: RequestRecord): FuelRequest {
     processedByName: record.processedBy?.name,
     processingRef: record.processingRef ?? undefined,
     litresReleased: record.litresReleased === null ? undefined : Number(record.litresReleased),
+    releaseNote: record.releaseNote ?? undefined,
+    releaseNeedsReview: isReleaseAboveAllowance(
+      record.litresReleased?.toString() ?? '',
+      record.recommendedLitres?.toString(),
+      record.appliedMaxOverridePercent?.toString()
+    ),
     releaseVariance: record.releaseVariance,
     selfProcessed: record.selfProcessed,
     storedById: record.storedById ?? undefined,
@@ -127,7 +158,7 @@ function mapStaff(record: StaffRecord): StaffMember {
 function mapAudit(record: AuditRecord): AuditEntry {
   return {
     id: record.id,
-    requestId: record.requestId,
+    requestId: record.requestId ?? undefined,
     actorId: record.actorId,
     actorName: record.actor.name,
     actorRole: record.actorRole.toLowerCase() as UserRole,
@@ -148,6 +179,20 @@ function mapAudit(record: AuditRecord): AuditEntry {
   };
 }
 
+function mapFuelSettings(record: Prisma.AppSettingGetPayload<Record<string, never>>): FuelSettings {
+  return {
+    standardKmPerLitre: record.standardKmPerLitre.toString(),
+    bufferPercent: record.bufferPercent.toString(),
+    maxOverridePercent: record.maxOverridePercent.toString(),
+    maxTankLitres: record.maxTankLitres.toString(),
+    minTripKm: record.minTripKm.toString(),
+    maxKm: record.maxKm.toString(),
+    samePlaceRadiusMeters: record.samePlaceRadiusMeters,
+    allowSuburbs: record.allowSuburbs,
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
 function isOutlier(distanceKm: number, litres: number): boolean {
   if (distanceKm <= 0) return false;
   const lkm = litres / distanceKm;
@@ -158,39 +203,38 @@ function sanitizeText(text: string): string {
   return text.trim().slice(0, CONFIG.MAX_LOCATION_LENGTH);
 }
 
-function validateSubmitInput(input: SubmitRequestInput): { valid: boolean; errors: Record<string, string> } {
+function validateFuelSettings(input: FuelSettingsUpdateInput): Record<string, string> {
   const errors: Record<string, string> = {};
-  const litresRequested = input.litresRequested;
+  const fields = [
+    { key: 'standardKmPerLitre', min: '3', max: '30', scale: 1 },
+    { key: 'bufferPercent', min: '0', max: '50', scale: 2 },
+    { key: 'maxOverridePercent', min: '0', max: '100', scale: 2 },
+    { key: 'maxTankLitres', min: '10', max: '200', scale: 1 },
+    { key: 'minTripKm', min: '0.1', max: '50', scale: 1 },
+    { key: 'maxKm', min: '50', max: '5000', scale: 2 },
+  ] as const;
 
-  if (!input.from || !input.from.trim()) {
-    // From is optional per spec
-  } else {
-    input.from = sanitizeText(input.from);
+  for (const field of fields) {
+    const value = input[field.key];
+    if (typeof value !== 'string' || !new RegExp(`^\\d+(?:\\.\\d{1,${field.scale}})?$`).test(value)) {
+      errors[field.key] = `Enter a number with at most ${field.scale} decimal place(s).`;
+      continue;
+    }
+    const decimal = new Prisma.Decimal(value);
+    if (decimal.lt(field.min) || decimal.gt(field.max)) {
+      errors[field.key] = `Value must be between ${field.min} and ${field.max}.`;
+    }
   }
 
-  if (!input.to || !input.to.trim()) {
-    // To is optional per spec
-  } else {
-    input.to = sanitizeText(input.to);
+  if (!Number.isInteger(input.samePlaceRadiusMeters)
+    || input.samePlaceRadiusMeters < 0
+    || input.samePlaceRadiusMeters > 2000) {
+    errors.samePlaceRadiusMeters = 'Value must be a whole number between 0 and 2000.';
   }
-
-  if (typeof input.distanceKm !== 'number' || !Number.isFinite(input.distanceKm) || input.distanceKm <= 0) {
-    errors.distanceKm = 'This is a required question';
-  } else if (input.distanceKm > CONFIG.MAX_DISTANCE_KM) {
-    errors.distanceKm = `Distance must not exceed ${CONFIG.MAX_DISTANCE_KM} km`;
-  } else if (!/^\d+(\.\d{1,2})?$/.test(input.distanceKm.toString())) {
-    errors.distanceKm = 'Distance must have at most 2 decimal places';
+  if (typeof input.allowSuburbs !== 'boolean') {
+    errors.allowSuburbs = 'Choose whether suburbs are allowed.';
   }
-
-  if (typeof litresRequested !== 'number' || !Number.isFinite(litresRequested) || litresRequested <= 0) {
-    errors.litresRequested = 'This is a required question';
-  } else if (litresRequested > CONFIG.MAX_LITRES) {
-    errors.litresRequested = `Litres must not exceed ${CONFIG.MAX_LITRES} L`;
-  } else if (!/^\d+(\.\d{1,2})?$/.test(litresRequested.toString())) {
-    errors.litresRequested = 'Litres must have at most 2 decimal places';
-  }
-
-  return { valid: Object.keys(errors).length === 0, errors };
+  return errors;
 }
 
 // ============================================
@@ -198,6 +242,70 @@ function validateSubmitInput(input: SubmitRequestInput): { valid: boolean; error
 // ============================================
 
 export class Store {
+  async getCurrentFuelSettings(): Promise<FuelSettings> {
+    const record = await prisma.appSetting.findUnique({ where: { id: 1 } });
+    if (!record) throw new Error('Fuel settings are not initialized.');
+    return mapFuelSettings(record);
+  }
+
+  async getFuelSettings(actor: User): Promise<FuelSettings> {
+    const permission = can(actor, 'view_fuel_settings', 'settings');
+    if (!permission.allowed) throw new Error(permission.reason ?? 'Not authorized to view fuel settings');
+    return this.getCurrentFuelSettings();
+  }
+
+  async updateFuelSettings(
+    actor: User,
+    input: FuelSettingsUpdateInput
+  ): Promise<{ settings?: FuelSettings; errors?: Record<string, string> }> {
+    const permission = can(actor, 'manage_fuel_settings', 'settings');
+    if (!permission.allowed) throw new Error(permission.reason ?? 'Not authorized to manage fuel settings');
+
+    const errors = validateFuelSettings(input);
+    if (Object.keys(errors).length) return { errors };
+
+    return prisma.$transaction(async tx => {
+      const currentRecord = await tx.appSetting.findUnique({ where: { id: 1 } });
+      if (!currentRecord) throw new Error('Fuel settings are not initialized.');
+      const current = mapFuelSettings(currentRecord);
+      const changes = (Object.keys(input) as Array<keyof FuelSettingsUpdateInput>)
+        .filter(key => String(current[key]) !== String(input[key]))
+        .map(key => ({
+          key,
+          oldValue: String(current[key]),
+          newValue: String(input[key]),
+        }));
+
+      if (changes.length === 0) return { settings: current };
+
+      const updated = await tx.appSetting.update({
+        where: { id: 1 },
+        data: {
+          standardKmPerLitre: new Prisma.Decimal(input.standardKmPerLitre),
+          bufferPercent: new Prisma.Decimal(input.bufferPercent),
+          maxOverridePercent: new Prisma.Decimal(input.maxOverridePercent),
+          maxTankLitres: new Prisma.Decimal(input.maxTankLitres),
+          minTripKm: new Prisma.Decimal(input.minTripKm),
+          maxKm: new Prisma.Decimal(input.maxKm),
+          samePlaceRadiusMeters: input.samePlaceRadiusMeters,
+          allowSuburbs: input.allowSuburbs,
+        },
+      });
+
+      for (const change of changes) {
+        await this.appendAudit({
+          requestId: null,
+          actorId: actor.id,
+          actorName: actor.name,
+          action: 'SETTING_CHANGED',
+          meta: change,
+        }, actor.role, tx);
+      }
+
+      return { settings: mapFuelSettings(updated) };
+    });
+  }
+
   // ---- Request operations ----
 
   async listRequests(
@@ -285,57 +393,94 @@ export class Store {
     return request;
   }
 
-  async createRequest(actor: User, input: SubmitRequestInput): Promise<{ request: FuelRequest | null; errors?: Record<string, string> }> {
+  async createVerifiedRequest(
+    actor: User,
+    confirmation: RouteConfirmation,
+    requestedLitresValue: string,
+    justificationNote: string
+  ): Promise<{ request: FuelRequest | null; error?: string; settingsChanged?: boolean }> {
     const permission = can(actor, 'submit_request');
     if (!permission.allowed) {
       throw new Error(permission.reason ?? 'Not authorized to submit request');
     }
 
-    const validation = validateSubmitInput(input);
-    if (!validation.valid) {
-      return { request: null, errors: validation.errors };
-    }
+    const result = await prisma.$transaction(async tx => {
+      const settingsRecord = await tx.appSetting.findUnique({ where: { id: 1 } });
+      if (!settingsRecord) throw new Error('Fuel settings are not initialized.');
+      const settings = mapFuelSettings(settingsRecord);
+      if (settings.updatedAt !== confirmation.settingsUpdatedAt) {
+        return {
+          request: null,
+          error: 'Fuel settings changed. Review the updated estimate before submitting.',
+          settingsChanged: true,
+        };
+      }
 
-    const now = new Date();
-    const reference = generateReference();
-    const litresRequested = input.litresRequested;
-    const outlierFlag = isOutlier(input.distanceKm, litresRequested);
-    const raisedByFinance = actor.role === 'finance_manager';
+      const routeEstimate = estimateFromConfirmation(confirmation, settings);
+      const fuelEstimate = estimateRequestedFuel(
+        new Prisma.Decimal(routeEstimate.distanceKm),
+        settings,
+        requestedLitresValue,
+        justificationNote
+      );
+      const submittedAt = new Date();
+      const record = await tx.fuelRequest.create({
+        data: {
+          id: randomUUID(),
+          reference: generateReference(),
+          staffId: actor.id,
+          from: sanitizeText(confirmation.from.label),
+          to: sanitizeText(confirmation.to.label),
+          fromPlaceId: confirmation.from.placeId,
+          toPlaceId: confirmation.to.placeId,
+          tripType: confirmation.tripType,
+          baseDistanceKm: new Prisma.Decimal(routeEstimate.baseDistanceKm),
+          distanceKm: fuelEstimate.distanceKm,
+          distanceSource: 'GEOAPIFY_ROUTE',
+          routeResultSource: confirmation.routeResultSource,
+          distanceVerifiedAt: new Date(confirmation.distanceVerifiedAt),
+          routeProfile: 'drive',
+          litresRequested: fuelEstimate.requestedLitres,
+          appliedKmPerLitre: new Prisma.Decimal(settings.standardKmPerLitre),
+          appliedBufferPercent: new Prisma.Decimal(settings.bufferPercent),
+          appliedMaxOverridePercent: new Prisma.Decimal(settings.maxOverridePercent),
+          appliedMaxTankLitres: new Prisma.Decimal(settings.maxTankLitres),
+          recommendedLitres: fuelEstimate.recommendedLitres,
+          variancePercent: fuelEstimate.variancePercent,
+          varianceStatus: fuelEstimate.varianceStatus,
+          justificationNote: fuelEstimate.justificationNote,
+          releaseVariance: false,
+          selfProcessed: false,
+          selfStored: false,
+          selfReviewAck: false,
+          status: 'Requested',
+          version: 1,
+          submittedAt,
+          outlierFlag: isOutlier(fuelEstimate.distanceKm.toNumber(), fuelEstimate.requestedLitres.toNumber()),
+          raisedByFinance: actor.role === 'finance_manager',
+        },
+        include: requestInclude,
+      });
+      return { request: mapRequest(record) };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-    const record = await prisma.fuelRequest.create({
-      data: {
-        id: randomUUID(),
-        reference,
-        staffId: actor.id,
-        from: input.from ? sanitizeText(input.from) : '',
-        to: input.to ? sanitizeText(input.to) : '',
-        distanceKm: input.distanceKm,
-        litresRequested,
-        releaseVariance: false,
-        selfProcessed: false,
-        selfStored: false,
-        selfReviewAck: false,
-        status: 'Requested',
-        version: 1,
-        submittedAt: now,
-        outlierFlag,
-        raisedByFinance,
-      },
-      include: requestInclude,
-    });
-    const request = mapRequest(record);
+    if (!result.request) return result;
 
-    // Audit log
     await this.appendAudit({
-      requestId: request.id,
+      requestId: result.request.id,
       actorId: actor.id,
       actorName: actor.name,
       action: 'REQUEST_CREATED',
       fromStatus: undefined,
       toStatus: 'Requested',
+      meta: {
+        tripType: result.request.tripType,
+        routeResultSource: result.request.routeResultSource,
+        varianceStatus: result.request.varianceStatus,
+      },
     }, actor.role);
 
-    return { request };
+    return result;
   }
 
   async markProcessed(actor: User, input: MarkProcessedInput): Promise<{ request: FuelRequest | null; error?: string }> {
@@ -360,7 +505,20 @@ export class Store {
       || !/^\d+(\.\d{1,2})?$/.test(input.litresReleased.toString())) {
       return { request: null, error: 'Released litres must be positive, within limits, and have at most 2 decimal places' };
     }
-    if (actor.role === 'admin' && request.staffId === actor.id && input.litresReleased > request.litresRequested) {
+    const releaseNote = input.releaseNote?.trim() ?? '';
+    const releaseNeedsReview = isReleaseAboveAllowance(
+      String(input.litresReleased),
+      request.recommendedLitres === undefined ? undefined : String(request.recommendedLitres),
+      request.appliedMaxOverridePercent === undefined ? undefined : String(request.appliedMaxOverridePercent)
+    );
+    if (releaseNeedsReview && (releaseNote.length < 10 || releaseNote.length > 300)) {
+      return { request: null, error: 'A release note between 10 and 300 characters is required for this amount.' };
+    }
+    if (releaseNote && (releaseNote.length < 10 || releaseNote.length > 300)) {
+      return { request: null, error: 'Release notes must be between 10 and 300 characters.' };
+    }
+    if (actor.role === 'admin' && request.staffId === actor.id
+      && new Prisma.Decimal(String(input.litresReleased)).gt(String(request.litresRequested))) {
       return { request: null, error: 'Litres released cannot exceed the amount requested on an Admin self-raised request' };
     }
 
@@ -372,8 +530,14 @@ export class Store {
         processedAt: new Date(),
         processedById: actor.id,
         processingRef,
-        litresReleased: input.litresReleased,
-        releaseVariance: Math.abs(input.litresReleased - request.litresRequested) / request.litresRequested * 100 > CONFIG.VARIANCE_THRESHOLD_PERCENT,
+        litresReleased: new Prisma.Decimal(String(input.litresReleased)),
+        releaseNote: releaseNote || null,
+        releaseVariance: new Prisma.Decimal(String(input.litresReleased))
+          .minus(String(request.litresRequested))
+          .abs()
+          .div(String(request.litresRequested))
+          .mul(100)
+          .gt(CONFIG.VARIANCE_THRESHOLD_PERCENT),
         selfProcessed: request.staffId === actor.id || request.raisedByFinance,
       },
     });
@@ -389,6 +553,8 @@ export class Store {
       meta: {
         raisedByFinance: updatedRequest.raisedByFinance,
         selfProcessed: updatedRequest.selfProcessed,
+        releaseNeedsReview: updatedRequest.releaseNeedsReview,
+        releaseNote: updatedRequest.releaseNote,
       },
     }, actor.role);
     return { request: updatedRequest };
@@ -519,6 +685,7 @@ export class Store {
         expectedVersion: item.expectedVersion,
         processingRef: item.processingRef,
         litresReleased: item.litresReleased,
+        releaseNote: item.releaseNote,
       });
       if (result.request) processed.push(result.request.id);
       else if (result.error) errors[item.requestId] = result.error;
@@ -654,14 +821,16 @@ export class Store {
       submittedAt: { gte: weekStartDate, lte: weekEndDate },
     });
 
-    const totalLitresRequested = weekRequests.reduce((sum, r) => sum + r.litresRequested, 0);
-    const totalLitresReleased = weekRequests.reduce((sum, r) => {
-      if (r.status !== 'Processed' && r.status !== 'Stored') return sum;
+    const activeRequests = weekRequests.filter(request => !request.closedKind);
+    const releasedRequests = activeRequests.filter(request => request.status === 'Processed' || request.status === 'Stored');
+    const totalLitresRequested = activeRequests.reduce((sum, r) => sum + r.litresRequested, 0);
+    const totalLitresReleased = releasedRequests.reduce((sum, r) => {
       return sum + (r.litresReleased ?? r.litresRequested);
     }, 0);
-    const totalKm = weekRequests.reduce((sum, r) => sum + r.distanceKm, 0);
-    const requestCount = weekRequests.length;
-    const overallLkm = totalKm > 0 ? totalLitresReleased / totalKm : 0;
+    const totalKm = activeRequests.reduce((sum, r) => sum + r.distanceKm, 0);
+    const releasedKm = releasedRequests.reduce((sum, r) => sum + r.distanceKm, 0);
+    const requestCount = activeRequests.length;
+    const overallLkm = releasedKm > 0 ? totalLitresReleased / releasedKm : 0;
 
     return {
       weekStart: weekStartDate.toISOString(),
@@ -692,6 +861,7 @@ export class Store {
 
     // Group by staff
     const staffMap = new Map<string, StaffTally>();
+    const releasedRecommendationTotals = new Map<string, { released: Prisma.Decimal; recommended: Prisma.Decimal }>();
 
     for (const request of weekRequests) {
       let tally = staffMap.get(request.staffId);
@@ -701,30 +871,65 @@ export class Store {
           staffName: request.staffName,
           requests: 0,
           totalKm: 0,
+          releasedKm: 0,
           totalLitresRequested: 0,
           totalLitresReleased: 0,
+          difference: 0,
+          totalRecommendedLitres: 0,
+          releasedAgainstRecommendedPercent: 0,
+          highVarianceRequests: 0,
           lkm: 0,
           statusCounts: { Requested: 0, Processed: 0, Stored: 0 },
           closedCounts: { DECLINED: 0, WITHDRAWN: 0 },
           outlierFlag: false,
         };
         staffMap.set(request.staffId, tally);
+        releasedRecommendationTotals.set(request.staffId, {
+          released: new Prisma.Decimal(0),
+          recommended: new Prisma.Decimal(0),
+        });
+      }
+
+      if (request.closedKind) {
+        tally.closedCounts[request.closedKind] += 1;
+        continue;
       }
 
       tally.requests += 1;
       tally.totalKm += request.distanceKm;
       tally.totalLitresRequested += request.litresRequested;
+      if (request.recommendedLitres !== undefined) {
+        tally.totalRecommendedLitres = new Prisma.Decimal(String(tally.totalRecommendedLitres))
+          .plus(String(request.recommendedLitres)).toNumber();
+        if (request.varianceStatus === 'HIGH_VARIANCE') tally.highVarianceRequests += 1;
+      }
       if (request.status === 'Processed' || request.status === 'Stored') {
         tally.totalLitresReleased += request.litresReleased ?? request.litresRequested;
+        tally.releasedKm += request.distanceKm;
+        if (request.recommendedLitres !== undefined) {
+          const totals = releasedRecommendationTotals.get(request.staffId);
+          if (totals) {
+            totals.released = totals.released.plus(String(request.litresReleased ?? request.litresRequested));
+            totals.recommended = totals.recommended.plus(String(request.recommendedLitres));
+          }
+        }
       }
       tally.statusCounts[request.status] += 1;
-      if (request.closedKind) tally.closedCounts[request.closedKind] += 1;
       if (request.outlierFlag) tally.outlierFlag = true;
     }
 
     // Calculate L/km for each staff
     for (const tally of staffMap.values()) {
-      tally.lkm = tally.totalKm > 0 ? tally.totalLitresReleased / tally.totalKm : 0;
+      tally.difference = tally.totalLitresReleased - tally.totalLitresRequested;
+      tally.lkm = tally.releasedKm > 0 ? tally.totalLitresReleased / tally.releasedKm : 0;
+      const totals = releasedRecommendationTotals.get(tally.staffId);
+      if (totals && totals.recommended.gt(0)) {
+        tally.releasedAgainstRecommendedPercent = totals.released
+          .div(totals.recommended)
+          .mul(100)
+          .toDecimalPlaces(1, Prisma.Decimal.ROUND_HALF_UP)
+          .toNumber();
+      }
     }
 
     // Convert to array and sort by name
@@ -804,11 +1009,43 @@ export class Store {
     const permission = can(actor, 'view_consumption_report');
     if (!permission.allowed) throw new Error(permission.reason ?? 'Not authorized to view consumption report');
 
-    const periodRequests = await this.findRequests({
+    const reportStart = new Date(input.startDate);
+    const reportEnd = new Date(input.endDate);
+    const periodLength = reportEnd.getTime() - reportStart.getTime() + 1;
+    if (!Number.isFinite(periodLength) || periodLength <= 0 || periodLength > 366 * 24 * 60 * 60 * 1000) {
+      throw new Error('Consumption report period must be valid and no longer than 366 days.');
+    }
+    const previousEnd = new Date(reportStart.getTime() - 1);
+    const previousStart = new Date(previousEnd.getTime() - periodLength + 1);
+    const eligibleWhere = {
       status: { in: ['Processed', 'Stored'] },
       closedKind: null,
-      processedAt: { gte: new Date(input.startDate), lte: new Date(input.endDate) },
-    });
+    } satisfies Prisma.FuelRequestWhereInput;
+    const [periodRequests, previousRequests] = await Promise.all([
+      this.findRequests({
+        ...eligibleWhere,
+        processedAt: { gte: reportStart, lte: reportEnd },
+      }),
+      this.findRequests({
+        ...eligibleWhere,
+        processedAt: { gte: previousStart, lte: previousEnd },
+      }),
+    ]);
+
+    const previousReleasedByStaff = new Map<string, number>();
+    for (const request of previousRequests) {
+      previousReleasedByStaff.set(
+        request.staffId,
+        (previousReleasedByStaff.get(request.staffId) ?? 0) + (request.litresReleased ?? request.litresRequested)
+      );
+    }
+    const previousTotalReleased = previousRequests.reduce(
+      (sum, request) => sum + (request.litresReleased ?? request.litresRequested),
+      0
+    );
+    const percentageChange = (current: number, previous: number) => previous > 0
+      ? (current - previous) / previous * 100
+      : current > 0 ? 100 : 0;
 
     const staffMap = new Map<string, ConsumptionRow>();
     for (const request of periodRequests) {
@@ -821,13 +1058,15 @@ export class Store {
           totalKm: 0,
           totalLitresRequested: 0,
           totalLitresReleased: 0,
+          totalRecommendedLitres: 0,
+          releasedAgainstRecommendedPercent: 0,
           difference: 0,
           avgLitresPerRequest: 0,
           largestSingleRelease: 0,
           lkm: 0,
           shareOfTotalLitres: 0,
           changeVsPreviousPeriod: 0,
-          flags: { outsideLkmBand: false, varianceCount: 0, selfProcessedCount: 0 },
+          flags: { outsideLkmBand: false, varianceCount: 0, highVarianceCount: 0, selfProcessedCount: 0 },
         };
         staffMap.set(request.staffId, row);
       }
@@ -836,8 +1075,13 @@ export class Store {
       row.totalKm += request.distanceKm;
       row.totalLitresRequested += request.litresRequested;
       row.totalLitresReleased += released;
+      if (request.recommendedLitres !== undefined) {
+        row.totalRecommendedLitres = new Prisma.Decimal(String(row.totalRecommendedLitres))
+          .plus(String(request.recommendedLitres)).toNumber();
+      }
       row.largestSingleRelease = Math.max(row.largestSingleRelease, released);
       if (request.releaseVariance) row.flags.varianceCount += 1;
+      if (request.varianceStatus === 'HIGH_VARIANCE') row.flags.highVarianceCount += 1;
       if (request.selfProcessed) row.flags.selfProcessedCount += 1;
       if (request.outlierFlag) row.flags.outsideLkmBand = true;
     }
@@ -848,6 +1092,17 @@ export class Store {
         ...row,
         difference: row.totalLitresReleased - row.totalLitresRequested,
         avgLitresPerRequest: row.requests > 0 ? row.totalLitresReleased / row.requests : 0,
+        changeVsPreviousPeriod: percentageChange(
+          row.totalLitresReleased,
+          previousReleasedByStaff.get(row.staffId) ?? 0
+        ),
+        releasedAgainstRecommendedPercent: row.totalRecommendedLitres > 0
+          ? new Prisma.Decimal(String(row.totalLitresReleased))
+            .div(String(row.totalRecommendedLitres))
+            .mul(100)
+            .toDecimalPlaces(1, Prisma.Decimal.ROUND_HALF_UP)
+            .toNumber()
+          : 0,
         lkm: input.showKmPerLitre ? (lkm > 0 ? 1 / lkm : 0) : lkm,
       };
     });
@@ -859,8 +1114,15 @@ export class Store {
 
     const fleetKm = periodRequests.reduce((sum, request) => sum + request.distanceKm, 0);
     const fleetReleased = periodRequests.reduce((sum, request) => sum + (request.litresReleased ?? request.litresRequested), 0);
+    const fleetRecommended = periodRequests.reduce(
+      (sum, request) => sum.plus(request.recommendedLitres === undefined ? 0 : String(request.recommendedLitres)),
+      new Prisma.Decimal(0)
+    );
     const fleetLkm = fleetKm > 0 ? fleetReleased / fleetKm : 0;
-    const lkmValues = rowsWithShare.map(row => row.lkm).filter(value => value > 0).sort((a, b) => a - b);
+    const lkmValues = rowsWithShare
+      .map(row => row.totalKm > 0 ? row.totalLitresReleased / row.totalKm : 0)
+      .filter(value => value > 0)
+      .sort((a, b) => a - b);
     const medianLkm = lkmValues.length === 0 ? 0 : lkmValues.length % 2 === 1
       ? lkmValues[Math.floor(lkmValues.length / 2)]
       : (lkmValues[lkmValues.length / 2 - 1] + lkmValues[lkmValues.length / 2]) / 2;
@@ -872,13 +1134,26 @@ export class Store {
       totalKm: fleetKm,
       totalLitresRequested: periodRequests.reduce((sum, request) => sum + request.litresRequested, 0),
       totalLitresReleased: fleetReleased,
+      totalRecommendedLitres: fleetRecommended.toNumber(),
+      releasedAgainstRecommendedPercent: fleetRecommended.gt(0)
+        ? new Prisma.Decimal(String(fleetReleased))
+          .div(fleetRecommended)
+          .mul(100)
+          .toDecimalPlaces(1, Prisma.Decimal.ROUND_HALF_UP)
+          .toNumber()
+        : 0,
       difference: fleetReleased - periodRequests.reduce((sum, request) => sum + request.litresRequested, 0),
       avgLitresPerRequest: periodRequests.length > 0 ? fleetReleased / periodRequests.length : 0,
       largestSingleRelease: periodRequests.reduce((max, request) => Math.max(max, request.litresReleased ?? request.litresRequested), 0),
       lkm: input.showKmPerLitre ? (fleetLkm > 0 ? 1 / fleetLkm : 0) : fleetLkm,
       shareOfTotalLitres: 100,
-      changeVsPreviousPeriod: 0,
-      flags: { outsideLkmBand: false, varianceCount: periodRequests.filter(request => request.releaseVariance).length, selfProcessedCount: periodRequests.filter(request => request.selfProcessed).length },
+      changeVsPreviousPeriod: percentageChange(fleetReleased, previousTotalReleased),
+      flags: {
+        outsideLkmBand: false,
+        varianceCount: periodRequests.filter(request => request.releaseVariance).length,
+        highVarianceCount: periodRequests.filter(request => request.varianceStatus === 'HIGH_VARIANCE').length,
+        selfProcessedCount: periodRequests.filter(request => request.selfProcessed).length,
+      },
       medianLkm,
     };
 
@@ -901,7 +1176,7 @@ export class Store {
       periodType: input.periodType,
       startDate: input.startDate,
       endDate: input.endDate,
-      basis: 'Fuel counted is litresReleased on Processed and Stored requests. Period by processedAt in EAT.',
+      basis: 'Fuel counted is litres released on Processed and Stored requests. The period is based on processedAt in East Africa Time. Kilometres are the expected route distance, not an odometer reading.',
       rows: rowsWithShare,
       fleetRow,
       requests: periodRequests,
@@ -929,6 +1204,11 @@ export class Store {
       totalKm: ownKm,
       totalLitresRequested: ownRequested,
       totalLitresReleased: ownReleased,
+      totalRecommendedLitres: ownRequests.reduce(
+        (sum, request) => sum.plus(request.recommendedLitres === undefined ? 0 : String(request.recommendedLitres)),
+        new Prisma.Decimal(0)
+      ).toNumber(),
+      releasedAgainstRecommendedPercent: 0,
       difference: ownReleased - ownRequested,
       avgLitresPerRequest: ownRequests.length > 0 ? ownReleased / ownRequests.length : 0,
       largestSingleRelease: ownRequests.reduce((max, request) => Math.max(max, request.litresReleased ?? request.litresRequested), 0),
@@ -938,9 +1218,17 @@ export class Store {
       flags: {
         outsideLkmBand: ownRequests.some(request => request.outlierFlag),
         varianceCount: ownRequests.filter(request => request.releaseVariance).length,
+        highVarianceCount: ownRequests.filter(request => request.varianceStatus === 'HIGH_VARIANCE').length,
         selfProcessedCount: ownRequests.filter(request => request.selfProcessed).length,
       },
     };
+    if (row.totalRecommendedLitres > 0) {
+      row.releasedAgainstRecommendedPercent = new Prisma.Decimal(String(ownReleased))
+        .div(String(row.totalRecommendedLitres))
+        .mul(100)
+        .toDecimalPlaces(1, Prisma.Decimal.ROUND_HALF_UP)
+        .toNumber();
+    }
     await this.appendAudit({
       requestId: 'report',
       actorId: actor.id,
@@ -952,7 +1240,7 @@ export class Store {
       periodType: input.periodType,
       startDate: input.startDate,
       endDate: input.endDate,
-      basis: 'Fuel counted is litresReleased on Processed and Stored requests. Period by processedAt in EAT.',
+      basis: 'Fuel counted is litres released on Processed and Stored requests. The period is based on processedAt in East Africa Time. Kilometres are the expected route distance, not an odometer reading.',
       rows: ownRequests.length > 0 ? [row] : [],
       fleetRow: { ...row, staffId: 'FLEET', staffName: 'Fleet', medianLkm: ownLkm },
       requests: ownRequests,
@@ -994,9 +1282,10 @@ export class Store {
 
     // Build CSV with formula neutralization
     const headers = [
-      'Ref', 'Date (EAT)', 'Staff', 'From', 'To', 'Distance km',
-      'Litres Requested', 'Litres Released', 'Processing Reference', 'Status',
-      'Self-Raised', 'Self-Processed', 'Self-Stored', 'Decline Note',
+      'Ref', 'Date (EAT)', 'Staff', 'From', 'To', 'Trip Type', 'Distance km',
+      'Distance Source', 'Recommended Litres', 'Requested Litres', 'Variance Percent',
+      'Variance Status', 'Justification Note', 'Litres Released', 'Release Note',
+      'Processing Reference', 'Status', 'Self-Raised', 'Self-Processed', 'Self-Stored', 'Decline Note',
     ];
     const rows = weekRequests.map(r => {
       const eatDate = toEAT(new Date(r.submittedAt));
@@ -1008,9 +1297,16 @@ export class Store {
         this.neutralizeCsv(r.staffName),
         this.neutralizeCsv(r.from),
         this.neutralizeCsv(r.to),
+        this.neutralizeCsv(r.tripType ?? ''),
         this.neutralizeCsv(r.distanceKm.toFixed(2)),
+        this.neutralizeCsv(r.distanceSource ?? 'LEGACY_MANUAL'),
+        this.neutralizeCsv(r.recommendedLitres?.toFixed(1) ?? ''),
         this.neutralizeCsv(r.litresRequested.toFixed(2)),
+        this.neutralizeCsv(r.variancePercent?.toFixed(1) ?? ''),
+        this.neutralizeCsv(r.varianceStatus ?? ''),
+        this.neutralizeCsv(r.justificationNote ?? ''),
         this.neutralizeCsv(r.litresReleased?.toFixed(2) ?? ''),
+        this.neutralizeCsv(r.releaseNote ?? ''),
         this.neutralizeCsv(r.processingRef ?? ''),
         this.neutralizeCsv(r.status),
         this.neutralizeCsv(String(r.raisedByFinance || r.selfProcessed)),
@@ -1054,7 +1350,9 @@ export class Store {
     const report = await this.getConsumptionReport(actor, input);
     const headers = [
       'Request Ref', 'Processed Date (EAT)', 'Staff', 'From', 'To', 'Distance km',
-      'Litres Requested', 'Litres Released', 'Difference', 'Litres per km',
+      'Distance Source', 'Route Result Source', 'Trip Type', 'Manual Override Reason',
+      'Recommended Litres', 'Requested Litres', 'Variance Percent', 'Variance Status',
+      'Justification Note', 'Litres Released', 'Release Note', 'Difference', 'Litres per km',
       'Status', 'Processing Reference', 'Release Variance', 'Self-Raised',
       'Self-Processed', 'Self-Stored',
     ];
@@ -1070,8 +1368,17 @@ export class Store {
         request.from,
         request.to,
         request.distanceKm.toFixed(2),
+        request.distanceSource ?? 'LEGACY_MANUAL',
+        request.routeResultSource ?? '',
+        request.tripType ?? '',
+        request.distanceOverrideReason ?? '',
+        request.recommendedLitres?.toFixed(1) ?? '',
         request.litresRequested.toFixed(2),
+        request.variancePercent?.toFixed(1) ?? '',
+        request.varianceStatus ?? '',
+        request.justificationNote ?? '',
         released.toFixed(2),
+        request.releaseNote ?? '',
         (released - request.litresRequested).toFixed(2),
         request.distanceKm > 0 ? (released / request.distanceKm).toFixed(3) : '',
         request.status,
@@ -1282,10 +1589,11 @@ export class Store {
 
   private async appendAudit(
     entry: Omit<AuditEntry, 'id' | 'timestamp' | 'actorRole' | 'outcome' | 'correlationId' | 'selfAction'>,
-    actorRole: UserRole
+    actorRole: UserRole,
+    db: Prisma.TransactionClient | typeof prisma = prisma
   ): Promise<void> {
     const timestamp = new Date();
-    const previous = await prisma.auditEvent.findFirst({
+    const previous = await db.auditEvent.findFirst({
       where: { hash: { not: null } },
       orderBy: [{ timestamp: 'desc' }, { id: 'desc' }],
       select: { hash: true },
@@ -1293,17 +1601,18 @@ export class Store {
     const prevHash = previous?.hash ?? null;
     const hashInput = `${prevHash ?? ''}${timestamp.toISOString()}${entry.action}${entry.actorId}`;
     const hash = createHash('sha256').update(hashInput).digest('hex');
-    const isRequestId = isUuid(entry.requestId);
+    const requestId = entry.requestId ?? null;
+    const isRequestId = requestId !== null && isUuid(requestId);
     const request = isRequestId
-      ? await prisma.fuelRequest.findUnique({ where: { id: entry.requestId }, select: { id: true, staffId: true } })
+      ? await db.fuelRequest.findUnique({ where: { id: requestId }, select: { id: true, staffId: true } })
       : null;
-    await prisma.auditEvent.create({
+    await db.auditEvent.create({
       data: {
         id: generateId('audit'),
-        requestId: entry.requestId,
+        requestId,
         actorId: entry.actorId,
         actorRole: toDatabaseRole(actorRole),
-        action: entry.action,
+        action: entry.action as PrismaAuditAction,
         outcome: 'ALLOWED',
         selfAction: request?.staffId === entry.actorId,
         fromStatus: entry.fromStatus,

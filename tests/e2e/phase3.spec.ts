@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import {
   authenticate,
   createApiClient,
-  csrfHeaders,
   loginPage,
   processRequest,
   requireDemoRoles,
@@ -129,12 +128,20 @@ test.describe('@phase3', () => {
     requireDemoRoles('STAFF');
     await loginPage(page, 'STAFF');
     const payload = '<script>document.body.dataset.e2eXss="executed"</script>';
-    await page.getByLabel('From (optional)').fill(payload);
-    await page.getByLabel('To (optional)').fill('<img src=x onerror="document.body.dataset.e2eXss=\'executed\'">');
-    await page.getByLabel('Expected Distance (km) *').fill('40');
+    await page.route('**/api/geoapify/places**', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ places: [] }),
+    }));
+    await page.getByLabel('From location').fill(payload);
+    await page.getByRole('button', { name: 'Use typed location for manual distance' }).click();
+    await page.getByLabel('To location').fill('<img src=x onerror="document.body.dataset.e2eXss=\'executed\'">');
+    await page.getByRole('button', { name: 'Use typed location for manual distance' }).click();
+    await page.getByLabel('Manual distance (km) *').fill('40');
+    await page.getByLabel('Reason for manual distance *').fill('Testing safe text rendering.');
     await page.getByLabel('Fuel Requested (L) *').fill('20');
-    await page.getByRole('button', { name: 'Submit Request' }).click();
-    await expect(page.getByRole('status')).toContainText('Request submitted successfully');
+    await page.getByRole('button', { name: 'Submit Requisition' }).click();
+    await expect(page.getByText('Requisition submitted successfully!')).toBeVisible();
 
     await page.reload();
     await page.getByRole('button', { name: 'My Requests' }).click();

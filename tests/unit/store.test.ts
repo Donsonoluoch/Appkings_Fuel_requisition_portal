@@ -16,6 +16,34 @@ const { prismaMock } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('@/generated/prisma/client', () => {
+  class Decimal {
+    constructor(public value: string | number) {}
+    toString() { return String(this.value); }
+    toNumber() { return Number(this.value); }
+    private num(other: Decimal | string | number): number {
+      return Number(other instanceof Decimal ? other.value : other);
+    }
+    plus(other: Decimal | string | number) { return new Decimal(this.num(this) + this.num(other)); }
+    minus(other: Decimal | string | number) { return new Decimal(this.num(this) - this.num(other)); }
+    times(other: Decimal | string | number) { return new Decimal(this.num(this) * this.num(other)); }
+    mul(other: Decimal | string | number) { return new Decimal(this.num(this) * this.num(other)); }
+    div(other: Decimal | string | number) { return new Decimal(this.num(this) / this.num(other)); }
+    abs() { return new Decimal(Math.abs(this.num(this))); }
+    lt(other: Decimal | string | number) { return this.num(this) < this.num(other); }
+    lte(other: Decimal | string | number) { return this.num(this) <= this.num(other); }
+    gt(other: Decimal | string | number) { return this.num(this) > this.num(other); }
+    gte(other: Decimal | string | number) { return this.num(this) >= this.num(other); }
+    equals(other: Decimal | string | number) { return this.num(this) === this.num(other); }
+    toDecimalPlaces() { return this; }
+    static ROUND_HALF_UP = 'half_up';
+    static Decimal = Decimal;
+  }
+  return {
+    Prisma: { Decimal, TransactionIsolationLevel: { Serializable: 'serializable' } },
+  };
+});
+
 vi.mock('@/lib/auth', () => ({
   prisma: prismaMock,
   issueActivationCode: vi.fn(),
@@ -185,7 +213,14 @@ describe('Database-backed Store', () => {
 
     expect(prismaMock.fuelRequest.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: initial.id, status: 'Requested', version: 1, closedKind: null },
-      data: expect.objectContaining({ status: 'Processed', processingRef: 'REF-001', litresReleased: 48 }),
+      data: expect.objectContaining({
+        status: 'Processed',
+        processingRef: 'REF-001',
+        litresReleased: expect.any(Object), // Prisma.Decimal
+        releaseNote: null,
+        releaseVariance: false,
+        selfProcessed: false,
+      }),
     }));
     expect(result.request?.status).toBe('Processed');
     expect(prismaMock.auditEvent.create).toHaveBeenCalledOnce();
@@ -226,7 +261,12 @@ describe('Database-backed Store', () => {
 
     expect(prismaMock.auditEvent.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
-        meta: { raisedByFinance: true, selfProcessed: true },
+        meta: {
+          raisedByFinance: true,
+          selfProcessed: true,
+          releaseNeedsReview: false,
+          releaseNote: undefined,
+        },
       }),
     }));
   });

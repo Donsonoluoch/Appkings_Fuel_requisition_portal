@@ -249,7 +249,7 @@ export type AuditEventGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inter
 
 export type AuditEventGroupByOutputType = {
   id: string
-  requestId: string
+  requestId: string | null
   actorId: string
   actorRole: $Enums.Role
   action: $Enums.AuditAction
@@ -292,7 +292,7 @@ export type AuditEventWhereInput = {
   OR?: Prisma.AuditEventWhereInput[]
   NOT?: Prisma.AuditEventWhereInput | Prisma.AuditEventWhereInput[]
   id?: Prisma.StringFilter<"AuditEvent"> | string
-  requestId?: Prisma.StringFilter<"AuditEvent"> | string
+  requestId?: Prisma.StringNullableFilter<"AuditEvent"> | string | null
   actorId?: Prisma.UuidFilter<"AuditEvent"> | string
   actorRole?: Prisma.EnumRoleFilter<"AuditEvent"> | $Enums.Role
   action?: Prisma.EnumAuditActionFilter<"AuditEvent"> | $Enums.AuditAction
@@ -314,7 +314,7 @@ export type AuditEventWhereInput = {
 
 export type AuditEventOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  requestId?: Prisma.SortOrder
+  requestId?: Prisma.SortOrderInput | Prisma.SortOrder
   actorId?: Prisma.SortOrder
   actorRole?: Prisma.SortOrder
   action?: Prisma.SortOrder
@@ -339,7 +339,7 @@ export type AuditEventWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.AuditEventWhereInput | Prisma.AuditEventWhereInput[]
   OR?: Prisma.AuditEventWhereInput[]
   NOT?: Prisma.AuditEventWhereInput | Prisma.AuditEventWhereInput[]
-  requestId?: Prisma.StringFilter<"AuditEvent"> | string
+  requestId?: Prisma.StringNullableFilter<"AuditEvent"> | string | null
   actorId?: Prisma.UuidFilter<"AuditEvent"> | string
   actorRole?: Prisma.EnumRoleFilter<"AuditEvent"> | $Enums.Role
   action?: Prisma.EnumAuditActionFilter<"AuditEvent"> | $Enums.AuditAction
@@ -361,7 +361,7 @@ export type AuditEventWhereUniqueInput = Prisma.AtLeast<{
 
 export type AuditEventOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  requestId?: Prisma.SortOrder
+  requestId?: Prisma.SortOrderInput | Prisma.SortOrder
   actorId?: Prisma.SortOrder
   actorRole?: Prisma.SortOrder
   action?: Prisma.SortOrder
@@ -389,7 +389,7 @@ export type AuditEventScalarWhereWithAggregatesInput = {
   OR?: Prisma.AuditEventScalarWhereWithAggregatesInput[]
   NOT?: Prisma.AuditEventScalarWhereWithAggregatesInput | Prisma.AuditEventScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"AuditEvent"> | string
-  requestId?: Prisma.StringWithAggregatesFilter<"AuditEvent"> | string
+  requestId?: Prisma.StringNullableWithAggregatesFilter<"AuditEvent"> | string | null
   actorId?: Prisma.UuidWithAggregatesFilter<"AuditEvent"> | string
   actorRole?: Prisma.EnumRoleWithAggregatesFilter<"AuditEvent"> | $Enums.Role
   action?: Prisma.EnumAuditActionWithAggregatesFilter<"AuditEvent"> | $Enums.AuditAction
@@ -409,7 +409,7 @@ export type AuditEventScalarWhereWithAggregatesInput = {
 
 export type AuditEventCreateInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorRole: $Enums.Role
   action: $Enums.AuditAction
   outcome?: $Enums.AuditOutcome
@@ -429,7 +429,7 @@ export type AuditEventCreateInput = {
 
 export type AuditEventUncheckedCreateInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorId: string
   actorRole: $Enums.Role
   action: $Enums.AuditAction
@@ -449,7 +449,7 @@ export type AuditEventUncheckedCreateInput = {
 
 export type AuditEventUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
   outcome?: Prisma.EnumAuditOutcomeFieldUpdateOperationsInput | $Enums.AuditOutcome
@@ -469,7 +469,7 @@ export type AuditEventUpdateInput = {
 
 export type AuditEventUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorId?: Prisma.StringFieldUpdateOperationsInput | string
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
@@ -489,7 +489,7 @@ export type AuditEventUncheckedUpdateInput = {
 
 export type AuditEventCreateManyInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorId: string
   actorRole: $Enums.Role
   action: $Enums.AuditAction
@@ -509,7 +509,7 @@ export type AuditEventCreateManyInput = {
 
 export type AuditEventUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
   outcome?: Prisma.EnumAuditOutcomeFieldUpdateOperationsInput | $Enums.AuditOutcome
@@ -527,7 +527,7 @@ export type AuditEventUpdateManyMutationInput = {
 
 export type AuditEventUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorId?: Prisma.StringFieldUpdateOperationsInput | string
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
@@ -719,7 +719,7 @@ export type NullableEnumRequestStatusFieldUpdateOperationsInput = {
 
 export type AuditEventCreateWithoutActorInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorRole: $Enums.Role
   action: $Enums.AuditAction
   outcome?: $Enums.AuditOutcome
@@ -738,7 +738,7 @@ export type AuditEventCreateWithoutActorInput = {
 
 export type AuditEventUncheckedCreateWithoutActorInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorRole: $Enums.Role
   action: $Enums.AuditAction
   outcome?: $Enums.AuditOutcome
@@ -786,7 +786,7 @@ export type AuditEventScalarWhereInput = {
   OR?: Prisma.AuditEventScalarWhereInput[]
   NOT?: Prisma.AuditEventScalarWhereInput | Prisma.AuditEventScalarWhereInput[]
   id?: Prisma.StringFilter<"AuditEvent"> | string
-  requestId?: Prisma.StringFilter<"AuditEvent"> | string
+  requestId?: Prisma.StringNullableFilter<"AuditEvent"> | string | null
   actorId?: Prisma.UuidFilter<"AuditEvent"> | string
   actorRole?: Prisma.EnumRoleFilter<"AuditEvent"> | $Enums.Role
   action?: Prisma.EnumAuditActionFilter<"AuditEvent"> | $Enums.AuditAction
@@ -806,7 +806,7 @@ export type AuditEventScalarWhereInput = {
 
 export type AuditEventCreateWithoutFuelRequestInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorRole: $Enums.Role
   action: $Enums.AuditAction
   outcome?: $Enums.AuditOutcome
@@ -825,7 +825,7 @@ export type AuditEventCreateWithoutFuelRequestInput = {
 
 export type AuditEventUncheckedCreateWithoutFuelRequestInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorId: string
   actorRole: $Enums.Role
   action: $Enums.AuditAction
@@ -870,7 +870,7 @@ export type AuditEventUpdateManyWithWhereWithoutFuelRequestInput = {
 
 export type AuditEventCreateManyActorInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorRole: $Enums.Role
   action: $Enums.AuditAction
   outcome?: $Enums.AuditOutcome
@@ -889,7 +889,7 @@ export type AuditEventCreateManyActorInput = {
 
 export type AuditEventUpdateWithoutActorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
   outcome?: Prisma.EnumAuditOutcomeFieldUpdateOperationsInput | $Enums.AuditOutcome
@@ -908,7 +908,7 @@ export type AuditEventUpdateWithoutActorInput = {
 
 export type AuditEventUncheckedUpdateWithoutActorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
   outcome?: Prisma.EnumAuditOutcomeFieldUpdateOperationsInput | $Enums.AuditOutcome
@@ -927,7 +927,7 @@ export type AuditEventUncheckedUpdateWithoutActorInput = {
 
 export type AuditEventUncheckedUpdateManyWithoutActorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
   outcome?: Prisma.EnumAuditOutcomeFieldUpdateOperationsInput | $Enums.AuditOutcome
@@ -946,7 +946,7 @@ export type AuditEventUncheckedUpdateManyWithoutActorInput = {
 
 export type AuditEventCreateManyFuelRequestInput = {
   id?: string
-  requestId: string
+  requestId?: string | null
   actorId: string
   actorRole: $Enums.Role
   action: $Enums.AuditAction
@@ -965,7 +965,7 @@ export type AuditEventCreateManyFuelRequestInput = {
 
 export type AuditEventUpdateWithoutFuelRequestInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
   outcome?: Prisma.EnumAuditOutcomeFieldUpdateOperationsInput | $Enums.AuditOutcome
@@ -984,7 +984,7 @@ export type AuditEventUpdateWithoutFuelRequestInput = {
 
 export type AuditEventUncheckedUpdateWithoutFuelRequestInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorId?: Prisma.StringFieldUpdateOperationsInput | string
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
@@ -1003,7 +1003,7 @@ export type AuditEventUncheckedUpdateWithoutFuelRequestInput = {
 
 export type AuditEventUncheckedUpdateManyWithoutFuelRequestInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   actorId?: Prisma.StringFieldUpdateOperationsInput | string
   actorRole?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   action?: Prisma.EnumAuditActionFieldUpdateOperationsInput | $Enums.AuditAction
@@ -1130,7 +1130,7 @@ export type $AuditEventPayload<ExtArgs extends runtime.Types.Extensions.Internal
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    requestId: string
+    requestId: string | null
     actorId: string
     actorRole: $Enums.Role
     action: $Enums.AuditAction

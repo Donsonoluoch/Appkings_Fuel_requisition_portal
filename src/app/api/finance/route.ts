@@ -4,6 +4,10 @@ import { can } from '@/lib/policy';
 import { toEAT, fromEAT, getWeekBoundsEAT } from '@/lib/date-utils';
 import type { ConsumptionReportInput } from '@/types';
 
+function noStore(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
 function getConsumptionInput(
   searchParams: URLSearchParams,
   defaultStart: string,
@@ -20,6 +24,7 @@ function getConsumptionInput(
     || !Number.isFinite(start)
     || !Number.isFinite(end)
     || end < start
+    || end - start > 366 * 24 * 60 * 60 * 1000
   ) {
     return null;
   }
@@ -37,7 +42,7 @@ export async function GET(request: NextRequest) {
     const { actor, store } = await getActorAndStore();
 
     if (!actor) {
-      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+      return noStore({ error: 'Authentication required' }, 401);
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -46,16 +51,16 @@ export async function GET(request: NextRequest) {
     // Self-consumption is available to every signed-in role; the store returns only that actor's data.
     const permission = can(actor, 'view_all_requests');
     if (!permission.allowed && action !== 'self-consumption') {
-      return NextResponse.json({ error: permission.reason }, { status: 403 });
+      return noStore({ error: permission.reason }, 403);
     }
     if (action === 'admin-counts' && actor.role !== 'admin') {
-      return NextResponse.json({ error: 'Only Admin can view Admin weekly counts' }, { status: 403 });
+      return noStore({ error: 'Only Admin can view Admin weekly counts' }, 403);
     }
     if (action === 'totals' && actor.role !== 'finance_manager') {
-      return NextResponse.json({ error: 'Only Finance Manager can view weekly totals' }, { status: 403 });
+      return noStore({ error: 'Only Finance Manager can view weekly totals' }, 403);
     }
     if (!action && actor.role !== 'finance_manager') {
-      return NextResponse.json({ error: 'Only Finance Manager can access the finance dashboard' }, { status: 403 });
+      return noStore({ error: 'Only Finance Manager can access the finance dashboard' }, 403);
     }
 
     const actionPermission = action === 'tally'
@@ -68,7 +73,7 @@ export async function GET(request: NextRequest) {
             ? can(actor, 'verify_audit_integrity')
             : null;
     if (actionPermission && !actionPermission.allowed) {
-      return NextResponse.json({ error: actionPermission.reason }, { status: 403 });
+      return noStore({ error: actionPermission.reason }, 403);
     }
 
     const weekParam = searchParams.get('week'); // ISO date string for Monday
@@ -94,65 +99,65 @@ export async function GET(request: NextRequest) {
 
     if (action === 'admin-counts') {
       const counts = await store.getAdminWeeklyCounts(actor, weekStart);
-      return NextResponse.json({ counts });
+      return noStore({ counts });
     }
 
     if (action === 'totals') {
       const totals = await store.getWeeklyTotals(actor, weekStart);
-      return NextResponse.json({ totals });
+      return noStore({ totals });
     }
 
     if (action === 'tally') {
       const tally = await store.getStaffTally(actor, weekStart);
-      return NextResponse.json({ tally });
+      return noStore({ tally });
     }
 
     if (action === 'status-board') {
       const statusBoard = await store.getStatusBoard(actor, weekStart);
-      return NextResponse.json({ statusBoard });
+      return noStore({ statusBoard });
     }
 
     if (action === 'carry-over') {
       const carryOver = await store.getCarryOver(actor);
-      return NextResponse.json({ carryOver });
+      return noStore({ carryOver });
     }
 
     if (action === 'consumption') {
       const input = getConsumptionInput(searchParams, weekStart.toISOString(), defaultReportEnd);
-      if (!input) return NextResponse.json({ error: 'Invalid report period' }, { status: 400 });
+      if (!input) return noStore({ error: 'Invalid report period (maximum 366 days).' }, 400);
       const report = await store.getConsumptionReport(actor, input);
-      return NextResponse.json({ report });
+      return noStore({ report });
     }
 
     if (action === 'self-consumption') {
       const input = getConsumptionInput(searchParams, weekStart.toISOString(), defaultReportEnd);
-      if (!input) return NextResponse.json({ error: 'Invalid report period' }, { status: 400 });
+      if (!input) return noStore({ error: 'Invalid report period (maximum 366 days).' }, 400);
       const report = await store.getSelfConsumption(actor, input);
-      return NextResponse.json({ report });
+      return noStore({ report });
     }
 
     if (action === 'consumption-export') {
       const input = getConsumptionInput(searchParams, weekStart.toISOString(), defaultReportEnd);
-      if (!input) return NextResponse.json({ error: 'Invalid report period' }, { status: 400 });
+      if (!input) return noStore({ error: 'Invalid report period (maximum 366 days).' }, 400);
       const result = await store.exportConsumptionCsv(actor, input);
-      return NextResponse.json(result);
+      return noStore(result);
     }
 
     if (action === 'audit') {
       const page = parseInt(searchParams.get('page') || '1', 10);
       const pageSize = parseInt(searchParams.get('pageSize') || '50', 10);
       const audit = await store.getAuditLog(actor, { page, pageSize });
-      return NextResponse.json({ audit });
+      return noStore({ audit });
     }
 
     if (action === 'verify-audit') {
       const verification = await store.verifyAuditChain(actor);
-      return NextResponse.json(verification);
+      return noStore(verification);
     }
 
     if (action === 'export') {
       const result = await store.exportCsv(actor, { weekStart: weekStart.toISOString() });
-      return NextResponse.json(result);
+      return noStore(result);
     }
 
     // Default: return all dashboard data
@@ -163,7 +168,7 @@ export async function GET(request: NextRequest) {
       store.getCarryOver(actor),
     ]);
 
-    return NextResponse.json({
+    return noStore({
       weekStart: weekStart.toISOString(),
       weekEnd: fromEAT(weekEndEAT).toISOString(),
       totals,
@@ -173,6 +178,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('GET /api/finance error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return noStore({ error: 'Internal server error' }, 500);
   }
 }

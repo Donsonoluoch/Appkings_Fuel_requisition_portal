@@ -99,8 +99,8 @@ test.describe('@phase5', () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await loginPage(page, 'STAFF');
 
-    await expect(page.getByRole('heading', { name: 'New Fuel Request' })).toBeVisible();
-    await expect(page.getByLabel('Expected Distance (km) *')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'New Fuel Requisition' })).toBeVisible();
+    await expect(page.getByLabel('From location')).toBeVisible();
     await expect(page.getByLabel('Fuel Requested (L) *')).toBeVisible();
     const hasHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth

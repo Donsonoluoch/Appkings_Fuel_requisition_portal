@@ -8,6 +8,7 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/AppSetting'
 export type * from './models/Staff'
 export type * from './models/Credential'
 export type * from './models/Session'

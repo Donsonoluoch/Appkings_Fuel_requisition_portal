@@ -50,6 +50,7 @@ export async function PATCH(
         expectedVersion: body.expectedVersion,
         processingRef: body.processingRef,
         litresReleased: Number(body.litresReleased),
+        releaseNote: typeof body.releaseNote === 'string' ? body.releaseNote : undefined,
       });
       if (result.error) return NextResponse.json({ error: result.error }, { status: 400 });
       return NextResponse.json({ request: result.request });

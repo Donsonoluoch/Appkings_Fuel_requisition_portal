@@ -97,6 +97,46 @@ Use this only when intentionally erasing **all application data** while keeping 
 
    Codes are printed once. Save and deliver them securely; Admin and Finance Manager codes should be handed out personally. Users then activate at `/activate`, set their own passwords, and log in at `/login`.
 
+## Geoapify route distance setup
+
+The request flow has no map UI. Users search for two Kenyan locations and select Geoapify place results. The server resolves both place IDs and calculates the driving route; browser-supplied coordinates and distances are not accepted. A round trip is routed as `From → To → From`, rather than treating the return as an exact multiple of the outbound distance. The user reviews the estimate and submits a short-lived, actor-bound route confirmation.
+
+Fuel recommendations use the settings in the database, round upward to the next 0.1 L, and retain a snapshot of the applied settings with the request. Geoapify route-result caching is disabled; the per-request source and timestamp are stored for audit.
+
+### Configure server environment
+
+Set these variables in `.env.local` for local development and in the server environment for each deployment:
+
+- `GEOAPIFY_API_KEY`: enable Geoapify Geocoding and Routing APIs. Keep it server-only; do not use a `NEXT_PUBLIC_` prefix.
+- `ROUTE_CONFIRMATION_SECRET`: a randomly generated secret with at least 32 characters. Keep the same secret across instances of one deployment so a confirmation can be verified by any instance.
+
+Example variable names only—use your own values and never paste secrets into source control or chat:
+
+```ini
+GEOAPIFY_API_KEY=your-server-key
+ROUTE_CONFIRMATION_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+```
+
+Restart `npm run dev` after changing local environment variables. Add both values to Vercel's server environment for the intended deployment environments, then redeploy. Neither value should be exposed to browser code.
+
+### Apply schema migrations safely
+
+The route-validation migration adds the singleton fuel settings row and nullable estimate snapshots for existing requests. The Prisma config uses `Prisma/schema.prisma`; `DATABASE_URL` and `DATABASE_URL_UNPOOLED` must refer to the same Neon branch (pooled and direct endpoints respectively).
+
+Do not use the production branch as a development target. First configure both local database URLs for a development branch, verify the host printed by Prisma, then apply and test migrations there:
+
+```powershell
+npx prisma migrate status
+npx prisma migrate dev
+npx prisma generate
+npm run typecheck
+npm run test:unit
+```
+
+For an existing branch whose schema predates Prisma migration history, inspect its schema before marking any baseline migration as applied. Never mark a migration as applied just to clear a status error; confirm the database actually has that migration's schema first.
+
+Only after the development branch and deployment have been validated should a production migration be considered. Confirm the production host, take a restorable backup, and use the deployment procedure with `prisma migrate deploy`—not `prisma migrate dev`. Do not deploy application code that requires the new columns before the migration is applied. This repository change does not apply the migration to any database.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

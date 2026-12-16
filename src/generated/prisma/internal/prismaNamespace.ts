@@ -397,6 +397,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
+  AppSetting: 'AppSetting',
   Staff: 'Staff',
   Credential: 'Credential',
   Session: 'Session',
@@ -418,10 +419,84 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "staff" | "credential" | "session" | "authThrottle" | "fuelRequest" | "auditEvent"
+    modelProps: "appSetting" | "staff" | "credential" | "session" | "authThrottle" | "fuelRequest" | "auditEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
+    AppSetting: {
+      payload: Prisma.$AppSettingPayload<ExtArgs>
+      fields: Prisma.AppSettingFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AppSettingFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AppSettingFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>
+        }
+        findFirst: {
+          args: Prisma.AppSettingFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AppSettingFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>
+        }
+        findMany: {
+          args: Prisma.AppSettingFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>[]
+        }
+        create: {
+          args: Prisma.AppSettingCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>
+        }
+        createMany: {
+          args: Prisma.AppSettingCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AppSettingCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>[]
+        }
+        delete: {
+          args: Prisma.AppSettingDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>
+        }
+        update: {
+          args: Prisma.AppSettingUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>
+        }
+        deleteMany: {
+          args: Prisma.AppSettingDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AppSettingUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AppSettingUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>[]
+        }
+        upsert: {
+          args: Prisma.AppSettingUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AppSettingPayload>
+        }
+        aggregate: {
+          args: Prisma.AppSettingAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAppSetting>
+        }
+        groupBy: {
+          args: Prisma.AppSettingGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AppSettingGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AppSettingCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AppSettingCountAggregateOutputType> | number
+        }
+      }
+    }
     Staff: {
       payload: Prisma.$StaffPayload<ExtArgs>
       fields: Prisma.StaffFieldRefs
@@ -905,6 +980,22 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const AppSettingScalarFieldEnum = {
+  id: 'id',
+  standardKmPerLitre: 'standardKmPerLitre',
+  bufferPercent: 'bufferPercent',
+  maxOverridePercent: 'maxOverridePercent',
+  maxTankLitres: 'maxTankLitres',
+  minTripKm: 'minTripKm',
+  maxKm: 'maxKm',
+  samePlaceRadiusMeters: 'samePlaceRadiusMeters',
+  allowSuburbs: 'allowSuburbs',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AppSettingScalarFieldEnum = (typeof AppSettingScalarFieldEnum)[keyof typeof AppSettingScalarFieldEnum]
+
+
 export const StaffScalarFieldEnum = {
   id: 'id',
   code: 'code',
@@ -967,8 +1058,29 @@ export const FuelRequestScalarFieldEnum = {
   staffId: 'staffId',
   from: 'from',
   to: 'to',
+  tripType: 'tripType',
+  fromLat: 'fromLat',
+  fromLon: 'fromLon',
+  fromPlaceId: 'fromPlaceId',
+  toLat: 'toLat',
+  toLon: 'toLon',
+  toPlaceId: 'toPlaceId',
+  baseDistanceKm: 'baseDistanceKm',
   distanceKm: 'distanceKm',
+  distanceSource: 'distanceSource',
+  routeResultSource: 'routeResultSource',
+  distanceVerifiedAt: 'distanceVerifiedAt',
+  routeProfile: 'routeProfile',
+  distanceOverrideReason: 'distanceOverrideReason',
   litresRequested: 'litresRequested',
+  appliedKmPerLitre: 'appliedKmPerLitre',
+  appliedBufferPercent: 'appliedBufferPercent',
+  appliedMaxOverridePercent: 'appliedMaxOverridePercent',
+  appliedMaxTankLitres: 'appliedMaxTankLitres',
+  recommendedLitres: 'recommendedLitres',
+  variancePercent: 'variancePercent',
+  varianceStatus: 'varianceStatus',
+  justificationNote: 'justificationNote',
   status: 'status',
   version: 'version',
   submittedAt: 'submittedAt',
@@ -977,6 +1089,7 @@ export const FuelRequestScalarFieldEnum = {
   processedById: 'processedById',
   processingRef: 'processingRef',
   litresReleased: 'litresReleased',
+  releaseNote: 'releaseNote',
   releaseVariance: 'releaseVariance',
   selfProcessed: 'selfProcessed',
   storedById: 'storedById',
@@ -1064,6 +1177,55 @@ export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof Json
 
 
 /**
+ * Reference to a field of type 'Int'
+ */
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal'
+ */
+export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal[]'
+ */
+export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
+ * Reference to a field of type 'DateTime'
+ */
+export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+    
+
+
+/**
+ * Reference to a field of type 'DateTime[]'
+ */
+export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
  * Reference to a field of type 'String'
  */
 export type StringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'String'>
@@ -1092,51 +1254,58 @@ export type ListEnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
- * Reference to a field of type 'Boolean'
+ * Reference to a field of type 'TripType'
  */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+export type EnumTripTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TripType'>
     
 
 
 /**
- * Reference to a field of type 'DateTime'
+ * Reference to a field of type 'TripType[]'
  */
-export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+export type ListEnumTripTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TripType[]'>
     
 
 
 /**
- * Reference to a field of type 'DateTime[]'
+ * Reference to a field of type 'DistanceSource'
  */
-export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+export type EnumDistanceSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DistanceSource'>
     
 
 
 /**
- * Reference to a field of type 'Int'
+ * Reference to a field of type 'DistanceSource[]'
  */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+export type ListEnumDistanceSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DistanceSource[]'>
     
 
 
 /**
- * Reference to a field of type 'Int[]'
+ * Reference to a field of type 'RouteResultSource'
  */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+export type EnumRouteResultSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RouteResultSource'>
     
 
 
 /**
- * Reference to a field of type 'Decimal'
+ * Reference to a field of type 'RouteResultSource[]'
  */
-export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
+export type ListEnumRouteResultSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RouteResultSource[]'>
     
 
 
 /**
- * Reference to a field of type 'Decimal[]'
+ * Reference to a field of type 'VarianceStatus'
  */
-export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+export type EnumVarianceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VarianceStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'VarianceStatus[]'
+ */
+export type ListEnumVarianceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VarianceStatus[]'>
     
 
 
@@ -1374,6 +1543,7 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
  */
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
+  appSetting?: Prisma.AppSettingOmit
   staff?: Prisma.StaffOmit
   credential?: Prisma.CredentialOmit
   session?: Prisma.SessionOmit

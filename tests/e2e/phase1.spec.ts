@@ -34,17 +34,24 @@ async function apiPatch(page: import('@playwright/test').Page, url: string, data
 }
 
 async function submitRequest(page: import('@playwright/test').Page) {
-  await page.getByLabel('From (optional)').fill('Nairobi');
-  await page.getByLabel('To (optional)').fill('Naivasha');
-  await page.getByLabel('Expected Distance (km) *').fill('90');
+  await page.route('**/api/geoapify/places**', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ places: [] }),
+  }));
+  await page.getByLabel('From location').fill('Nairobi test origin');
+  await page.getByRole('button', { name: 'Use typed location for manual distance' }).click();
+  await page.getByLabel('To location').fill('Naivasha test destination');
+  await page.getByRole('button', { name: 'Use typed location for manual distance' }).click();
+  await page.getByLabel('Manual distance (km) *').fill('90');
+  await page.getByLabel('Reason for manual distance *').fill('E2E request uses manual routing.');
   await page.getByLabel('Fuel Requested (L) *').fill('50');
-  await page.locator('form').getByRole('button', { name: 'Submit Request' }).click();
+  await page.locator('form').getByRole('button', { name: 'Submit Requisition' }).click();
 
-  // Use first matching status element (the success message, not the rendering indicator)
-  const successMessage = page.getByRole('status').first();
-  await expect(successMessage).toContainText('Request submitted successfully!');
+  const successMessage = page.getByRole('status').filter({ hasText: 'Requisition submitted successfully!' });
+  await expect(successMessage).toBeVisible();
   const reference = await successMessage.locator('strong').innerText();
-  expect(reference).toMatch(/^FR-\d{8}-\d{3}$/);
+  expect(reference).toMatch(/^FR-\d{8}-[A-Z0-9]{8}$/);
   return reference;
 }
 
@@ -52,7 +59,7 @@ test.describe('@phase1 @smoke', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForURL('**/staff');
-    await expect(page.getByRole('heading', { name: 'New Fuel Request' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'New Fuel Requisition' })).toBeVisible();
   });
 
   test('E2E-01: staff submits, Admin processes, and Finance Manager stores', async ({ page }) => {
@@ -90,13 +97,24 @@ test.describe('@phase1 @smoke', () => {
 
   test('E2E-02: required and decimal validation messages are shown', async ({ page }) => {
     const form = page.locator('form');
-    const submitButton = form.getByRole('button', { name: 'Submit Request' });
+    const submitButton = form.getByRole('button', { name: 'Submit Requisition' });
 
     await submitButton.click();
-    await expect(page.getByText('This is a required question').first()).toBeVisible();
-    await expect(page.getByText('This is a required question')).toHaveCount(2);
+    await expect(page.getByText('Select or enter both route locations')).toBeVisible();
+    await expect(page.getByText('Calculate a route or enter a manual distance')).toBeVisible();
+    await expect(page.getByText('This is a required question')).toBeVisible();
 
-    await page.getByLabel('Expected Distance (km) *').fill('90.123');
+    await page.route('**/api/geoapify/places**', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ places: [] }),
+    }));
+    await page.getByLabel('From location').fill('Test origin');
+    await page.getByRole('button', { name: 'Use typed location for manual distance' }).click();
+    await page.getByLabel('To location').fill('Test destination');
+    await page.getByRole('button', { name: 'Use typed location for manual distance' }).click();
+    await page.getByLabel('Manual distance (km) *').fill('90.123');
+    await page.getByLabel('Reason for manual distance *').fill('Testing decimal validation.');
     await page.getByLabel('Fuel Requested (L) *').fill('50');
     await submitButton.click();
     await expect(page.getByText('Distance must have at most 2 decimal places')).toBeVisible();

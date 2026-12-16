@@ -58,6 +58,41 @@ enum AuditOutcome {
   FAILED
 }
 
+enum DistanceSource {
+  LEGACY_MANUAL
+  GEOAPIFY_ROUTE
+  MANUAL_OVERRIDE
+}
+
+enum TripType {
+  ONE_WAY
+  ROUND_TRIP
+}
+
+enum RouteResultSource {
+  ROUTING_API
+  CACHE
+}
+
+enum VarianceStatus {
+  STANDARD
+  WITHIN_ALLOWANCE
+  HIGH_VARIANCE
+}
+
+model AppSetting {
+  id                    Int      @id @default(1)
+  standardKmPerLitre    Decimal  @default(11.0) @db.Decimal(4, 1)
+  bufferPercent         Decimal  @default(10) @db.Decimal(5, 2)
+  maxOverridePercent    Decimal  @default(15) @db.Decimal(5, 2)
+  maxTankLitres         Decimal  @default(65) @db.Decimal(5, 1)
+  minTripKm             Decimal  @default(1.0) @db.Decimal(5, 1)
+  maxKm                 Decimal  @default(2000) @db.Decimal(7, 2)
+  samePlaceRadiusMeters Int      @default(200)
+  allowSuburbs          Boolean  @default(false)
+  updatedAt             DateTime @updatedAt @db.Timestamptz(3)
+}
+
 model Staff {
   id        String   @id @default(uuid()) @db.Uuid
   code      String   @unique
@@ -125,8 +160,29 @@ model FuelRequest {
 
   from            String
   to              String
+  tripType        TripType?
+  fromLat         Decimal? @db.Decimal(9, 6)
+  fromLon         Decimal? @db.Decimal(9, 6)
+  fromPlaceId     String?
+  toLat           Decimal? @db.Decimal(9, 6)
+  toLon           Decimal? @db.Decimal(9, 6)
+  toPlaceId       String?
+  baseDistanceKm Decimal? @db.Decimal(7, 2)
   distanceKm      Decimal @db.Decimal(7, 2)
+  distanceSource  DistanceSource @default(LEGACY_MANUAL)
+  routeResultSource RouteResultSource?
+  distanceVerifiedAt DateTime? @db.Timestamptz(3)
+  routeProfile    String? @db.VarChar(30)
+  distanceOverrideReason String? @db.VarChar(500)
   litresRequested Decimal @db.Decimal(7, 2)
+  appliedKmPerLitre Decimal? @db.Decimal(4, 1)
+  appliedBufferPercent Decimal? @db.Decimal(5, 2)
+  appliedMaxOverridePercent Decimal? @db.Decimal(5, 2)
+  appliedMaxTankLitres Decimal? @db.Decimal(5, 1)
+  recommendedLitres Decimal? @db.Decimal(7, 1)
+  variancePercent Decimal? @db.Decimal(6, 1)
+  varianceStatus VarianceStatus?
+  justificationNote String? @db.VarChar(300)
 
   status  RequestStatus @default(Requested)
   version Int           @default(1)
@@ -140,6 +196,7 @@ model FuelRequest {
   processedBy     Staff?   @relation("ProcessedBy", fields: [processedById], references: [id], onDelete: Restrict)
   processingRef   String?  @unique @db.VarChar(40)
   litresReleased  Decimal? @db.Decimal(7, 2)
+  releaseNote     String?  @db.VarChar(300)
   releaseVariance Boolean  @default(false)
   selfProcessed   Boolean  @default(false)
 
@@ -169,7 +226,7 @@ model FuelRequest {
 
 model AuditEvent {
   id            String       @id @default(uuid())
-  requestId     String
+  requestId     String?
   actorId       String @db.Uuid
   actor         Staff        @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
   actorRole     Role

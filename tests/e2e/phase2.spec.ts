@@ -17,6 +17,8 @@ test.describe('@phase2', () => {
       const staff = await authenticate(staffApi, 'STAFF');
       const finance = await authenticate(financeApi, 'FINANCE');
       const request = await submitRequest(staff);
+      expect(request.distanceSource).toBe('MANUAL_OVERRIDE');
+      expect(request.distanceOverrideReason).toBe('E2E test uses an unmapped manual route.');
 
       const directStore = await finance.api.patch(`/api/requests/${request.id}`, {
         headers: csrfHeaders(finance.csrfToken),

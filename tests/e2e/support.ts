@@ -29,6 +29,8 @@ export interface RequestRecord {
   version: number;
   litresRequested: number;
   litresReleased?: number;
+  distanceSource?: 'GEOAPIFY_ROUTE' | 'MANUAL_OVERRIDE' | 'LEGACY_MANUAL';
+  distanceOverrideReason?: string;
 }
 
 const credentialVariables: Record<DemoRole, [string, string]> = {
@@ -130,6 +132,8 @@ export async function submitRequest(
       from: input.from ?? route.from,
       to: input.to ?? route.to,
       distanceKm: input.distanceKm ?? 100,
+      distanceSource: 'MANUAL_OVERRIDE',
+      distanceOverrideReason: 'E2E test uses an unmapped manual route.',
       litresRequested: input.litresRequested ?? 40,
     },
   });

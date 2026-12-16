@@ -42,6 +42,43 @@ export interface AuthProvider {
 }
 
 // ============================================
+// Database timeout handling
+// ============================================
+
+const DB_TIMEOUT_REASON = 'DB_TIMEOUT';
+
+function isConnectionTimeoutError(error: unknown): boolean {
+  if (!error) return false;
+  const message = String(error);
+  return message.includes('connection timeout') || message.includes('Connection terminated');
+}
+
+async function withDbTimeoutRetry<T>(
+  operation: () => Promise<T>,
+  context: string
+): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (isConnectionTimeoutError(error)) {
+      console.warn(`[${DB_TIMEOUT_REASON}] ${context}: database connection timeout, retrying once`);
+      try {
+        return await operation();
+      } catch (retryError) {
+        if (isConnectionTimeoutError(retryError)) {
+          console.error(`[${DB_TIMEOUT_REASON}] ${context}: database connection timeout on retry`);
+          const timeoutError = new Error('The service is busy, please try again');
+          (timeoutError as Error & { reasonCode?: string }).reasonCode = DB_TIMEOUT_REASON;
+          throw timeoutError;
+        }
+        throw retryError;
+      }
+    }
+    throw error;
+  }
+}
+
+// ============================================
 // Prisma Client Singleton
 // ============================================
 
@@ -51,7 +88,7 @@ const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
 
 const adapter = new PrismaNeon({
   connectionString: process.env.DATABASE_URL!,
-  connectionTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 15_000,
 });
 
 export const prisma = globalForPrisma.prisma ?? new PrismaClient({
@@ -118,59 +155,63 @@ export async function getSessionCookieFromHeaders(): Promise<string | undefined>
 // ============================================
 
 async function checkIpThrottle(ip: string): Promise<{ allowed: boolean; retryAfter?: number }> {
-  const secret = process.env.AUTH_THROTTLE_SECRET ?? 'dev-secret-change-in-production';
-  const key = `ip:${hashIp(ip, secret)}`;
-  const windowStart = new Date(Date.now() - AUTH_CONFIG.IP_THROTTLE_WINDOW_MINUTES * 60 * 1000);
+  return withDbTimeoutRetry(async () => {
+    const secret = process.env.AUTH_THROTTLE_SECRET ?? 'dev-secret-change-in-production';
+    const key = `ip:${hashIp(ip, secret)}`;
+    const windowStart = new Date(Date.now() - AUTH_CONFIG.IP_THROTTLE_WINDOW_MINUTES * 60 * 1000);
 
-  const throttle = await prisma.authThrottle.findUnique({ where: { key } });
+    const throttle = await prisma.authThrottle.findUnique({ where: { key } });
 
-  if (!throttle || throttle.windowStart < windowStart) {
-    await prisma.authThrottle.upsert({
+    if (!throttle || throttle.windowStart < windowStart) {
+      await prisma.authThrottle.upsert({
+        where: { key },
+        create: { key, count: 1, windowStart: new Date() },
+        update: { count: 1, windowStart: new Date() },
+      });
+      return { allowed: true };
+    }
+
+    if (throttle.count >= AUTH_CONFIG.IP_THROTTLE_MAX_ATTEMPTS) {
+      const retryAfter = Math.ceil((throttle.windowStart.getTime() + AUTH_CONFIG.IP_THROTTLE_WINDOW_MINUTES * 60 * 1000 - Date.now()) / 1000);
+      return { allowed: false, retryAfter };
+    }
+
+    await prisma.authThrottle.update({
       where: { key },
-      create: { key, count: 1, windowStart: new Date() },
-      update: { count: 1, windowStart: new Date() },
+      data: { count: { increment: 1 } },
     });
     return { allowed: true };
-  }
-
-  if (throttle.count >= AUTH_CONFIG.IP_THROTTLE_MAX_ATTEMPTS) {
-    const retryAfter = Math.ceil((throttle.windowStart.getTime() + AUTH_CONFIG.IP_THROTTLE_WINDOW_MINUTES * 60 * 1000 - Date.now()) / 1000);
-    return { allowed: false, retryAfter };
-  }
-
-  await prisma.authThrottle.update({
-    where: { key },
-    data: { count: { increment: 1 } },
-  });
-  return { allowed: true };
+  }, 'checkIpThrottle');
 }
 
 async function checkActivationThrottle(payrollNumber: string): Promise<{ allowed: boolean; retryAfter?: number }> {
-  const secret = process.env.AUTH_THROTTLE_SECRET ?? 'dev-secret-change-in-production';
-  const key = `act:${hashIp(payrollNumber, secret)}`; // Using same hash function
-  const windowStart = new Date(Date.now() - AUTH_CONFIG.IP_THROTTLE_WINDOW_MINUTES * 60 * 1000);
+  return withDbTimeoutRetry(async () => {
+    const secret = process.env.AUTH_THROTTLE_SECRET ?? 'dev-secret-change-in-production';
+    const key = `act:${hashIp(payrollNumber, secret)}`; // Using same hash function
+    const windowStart = new Date(Date.now() - AUTH_CONFIG.IP_THROTTLE_WINDOW_MINUTES * 60 * 1000);
 
-  const throttle = await prisma.authThrottle.findUnique({ where: { key } });
+    const throttle = await prisma.authThrottle.findUnique({ where: { key } });
 
-  if (!throttle || throttle.windowStart < windowStart) {
-    await prisma.authThrottle.upsert({
+    if (!throttle || throttle.windowStart < windowStart) {
+      await prisma.authThrottle.upsert({
+        where: { key },
+        create: { key, count: 1, windowStart: new Date() },
+        update: { count: 1, windowStart: new Date() },
+      });
+      return { allowed: true };
+    }
+
+    if (throttle.count >= AUTH_CONFIG.MAX_ACTIVATION_ATTEMPTS) {
+      const retryAfter = Math.ceil((throttle.windowStart.getTime() + AUTH_CONFIG.IP_THROTTLE_WINDOW_MINUTES * 60 * 1000 - Date.now()) / 1000);
+      return { allowed: false, retryAfter };
+    }
+
+    await prisma.authThrottle.update({
       where: { key },
-      create: { key, count: 1, windowStart: new Date() },
-      update: { count: 1, windowStart: new Date() },
+      data: { count: { increment: 1 } },
     });
     return { allowed: true };
-  }
-
-  if (throttle.count >= AUTH_CONFIG.MAX_ACTIVATION_ATTEMPTS) {
-    const retryAfter = Math.ceil((throttle.windowStart.getTime() + AUTH_CONFIG.IP_THROTTLE_WINDOW_MINUTES * 60 * 1000 - Date.now()) / 1000);
-    return { allowed: false, retryAfter };
-  }
-
-  await prisma.authThrottle.update({
-    where: { key },
-    data: { count: { increment: 1 } },
-  });
-  return { allowed: true };
+  }, 'checkActivationThrottle');
 }
 
 // ============================================
@@ -663,10 +704,12 @@ export async function getCurrentActor(): Promise<User | null> {
   if (!token) return null;
 
   const sessionHash = sha256Hex(token);
-  const session = await prisma.session.findUnique({
-    where: { id: sessionHash },
-    include: { staff: true },
-  });
+  const session = await withDbTimeoutRetry(async () => {
+    return prisma.session.findUnique({
+      where: { id: sessionHash },
+      include: { staff: true },
+    });
+  }, 'getCurrentActor:findSession');
   const now = new Date();
 
   if (
@@ -680,13 +723,15 @@ export async function getCurrentActor(): Promise<User | null> {
   }
 
   if (session.lastSeenAt < new Date(now.getTime() - 60 * 1000)) {
-    await prisma.session.update({
-      where: { id: sessionHash },
-      data: {
-        lastSeenAt: now,
-        idleExpiresAt: new Date(now.getTime() + AUTH_CONFIG.SESSION_IDLE_MINUTES * 60 * 1000),
-      },
-    });
+    await withDbTimeoutRetry(async () => {
+      await prisma.session.update({
+        where: { id: sessionHash },
+        data: {
+          lastSeenAt: now,
+          idleExpiresAt: new Date(now.getTime() + AUTH_CONFIG.SESSION_IDLE_MINUTES * 60 * 1000),
+        },
+      });
+    }, 'getCurrentActor:updateSession');
   }
 
   return {
@@ -706,10 +751,12 @@ export async function getCurrentUserFromHeaders(): Promise<MeResult | null> {
   if (!token) return null;
 
   const sessionHash = sha256Hex(token);
-  const session = await prisma.session.findUnique({
-    where: { id: sessionHash },
-    include: { staff: { include: { credential: true } } },
-  });
+  const session = await withDbTimeoutRetry(async () => {
+    return prisma.session.findUnique({
+      where: { id: sessionHash },
+      include: { staff: { include: { credential: true } } },
+    });
+  }, 'getCurrentUserFromHeaders:findSession');
 
   if (
     !session ||
@@ -725,19 +772,23 @@ export async function getCurrentUserFromHeaders(): Promise<MeResult | null> {
   const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
   if (session.lastSeenAt < oneMinuteAgo) {
     const newIdleExpiresAt = new Date(Date.now() + AUTH_CONFIG.SESSION_IDLE_MINUTES * 60 * 1000);
-    await prisma.session.update({
-      where: { id: sessionHash },
-      data: { lastSeenAt: new Date(), idleExpiresAt: newIdleExpiresAt },
-    });
+    await withDbTimeoutRetry(async () => {
+      await prisma.session.update({
+        where: { id: sessionHash },
+        data: { lastSeenAt: new Date(), idleExpiresAt: newIdleExpiresAt },
+      });
+    }, 'getCurrentUserFromHeaders:updateSession');
   }
 
   const { token: csrfToken } = generateCsrfToken();
   const csrfHash = sha256Hex(csrfToken);
 
-  await prisma.session.update({
-    where: { id: sessionHash },
-    data: { csrfHash },
-  });
+  await withDbTimeoutRetry(async () => {
+    await prisma.session.update({
+      where: { id: sessionHash },
+      data: { csrfHash },
+    });
+  }, 'getCurrentUserFromHeaders:updateCsrf');
 
   return {
     name: session.staff.name,
@@ -761,10 +812,12 @@ export async function verifySession(): Promise<{ staff: User; sessionHash: strin
   if (!token) return null;
 
   const sessionHash = sha256Hex(token);
-  const session = await prisma.session.findUnique({
-    where: { id: sessionHash },
-    include: { staff: true },
-  });
+  const session = await withDbTimeoutRetry(async () => {
+    return prisma.session.findUnique({
+      where: { id: sessionHash },
+      include: { staff: true },
+    });
+  }, 'verifySession:findSession');
 
   if (!session || session.revokedAt || session.idleExpiresAt < new Date() || session.absoluteExpiresAt < new Date()) {
     return null;
@@ -774,17 +827,21 @@ export async function verifySession(): Promise<{ staff: User; sessionHash: strin
   const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
   if (session.lastSeenAt < oneMinuteAgo) {
     const newIdleExpiresAt = new Date(Date.now() + AUTH_CONFIG.SESSION_IDLE_MINUTES * 60 * 1000);
-    await prisma.session.update({
-      where: { id: sessionHash },
-      data: { lastSeenAt: new Date(), idleExpiresAt: newIdleExpiresAt },
-    });
+    await withDbTimeoutRetry(async () => {
+      await prisma.session.update({
+        where: { id: sessionHash },
+        data: { lastSeenAt: new Date(), idleExpiresAt: newIdleExpiresAt },
+      });
+    }, 'verifySession:updateSession');
   }
 
   const { token: csrfToken, hash: csrfHash } = generateCsrfToken();
-  await prisma.session.update({
-    where: { id: sessionHash },
-    data: { csrfHash },
-  });
+  await withDbTimeoutRetry(async () => {
+    await prisma.session.update({
+      where: { id: sessionHash },
+      data: { csrfHash },
+    });
+  }, 'verifySession:updateCsrf');
 
   return {
     staff: { id: session.staff.id, name: session.staff.name, role: session.staff.role.toLowerCase() as UserRole },
@@ -798,7 +855,9 @@ export async function verifySession(): Promise<{ staff: User; sessionHash: strin
 // ============================================
 
 export async function verifyCsrf(sessionHash: string, csrfToken: string): Promise<boolean> {
-  const session = await prisma.session.findUnique({ where: { id: sessionHash } });
+  const session = await withDbTimeoutRetry(async () => {
+    return prisma.session.findUnique({ where: { id: sessionHash } });
+  }, 'verifyCsrf:findSession');
   if (!session) return false;
   return constantTimeEqual(session.csrfHash, sha256Hex(csrfToken));
 }

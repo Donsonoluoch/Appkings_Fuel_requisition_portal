@@ -73,3 +73,37 @@ export const AuditOutcome = {
 } as const
 
 export type AuditOutcome = (typeof AuditOutcome)[keyof typeof AuditOutcome]
+
+
+export const DistanceSource = {
+  LEGACY_MANUAL: 'LEGACY_MANUAL',
+  GEOAPIFY_ROUTE: 'GEOAPIFY_ROUTE',
+  MANUAL_OVERRIDE: 'MANUAL_OVERRIDE'
+} as const
+
+export type DistanceSource = (typeof DistanceSource)[keyof typeof DistanceSource]
+
+
+export const TripType = {
+  ONE_WAY: 'ONE_WAY',
+  ROUND_TRIP: 'ROUND_TRIP'
+} as const
+
+export type TripType = (typeof TripType)[keyof typeof TripType]
+
+
+export const RouteResultSource = {
+  ROUTING_API: 'ROUTING_API',
+  CACHE: 'CACHE'
+} as const
+
+export type RouteResultSource = (typeof RouteResultSource)[keyof typeof RouteResultSource]
+
+
+export const VarianceStatus = {
+  STANDARD: 'STANDARD',
+  WITHIN_ALLOWANCE: 'WITHIN_ALLOWANCE',
+  HIGH_VARIANCE: 'HIGH_VARIANCE'
+} as const
+
+export type VarianceStatus = (typeof VarianceStatus)[keyof typeof VarianceStatus]

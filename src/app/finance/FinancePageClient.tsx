@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Table, Column } from '@/components/ui/Table';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { FuelRequestForm } from '@/components/requests/FuelRequestForm';
+import { DistanceDisplay } from '@/components/requests/DistanceDisplay';
+import { FuelSettingsPanel } from '@/components/settings/FuelSettingsPanel';
 import type {
   ConsumptionReport,
   ConsumptionRow,
@@ -48,7 +49,7 @@ interface AccountActivityEvent {
   timestamp: string;
 }
 
-type FinanceTab = 'overview' | 'submit' | 'tally' | 'status' | 'carryover' | 'consumption' | 'audit';
+type FinanceTab = 'overview' | 'submit' | 'tally' | 'status' | 'carryover' | 'consumption' | 'audit' | 'settings';
 
 const FINANCE_TABS: { id: FinanceTab; label: string }[] = [
   { id: 'overview', label: 'Weekly Totals' },
@@ -58,6 +59,7 @@ const FINANCE_TABS: { id: FinanceTab; label: string }[] = [
   { id: 'carryover', label: 'Carry-Over' },
   { id: 'consumption', label: 'Consumption Report' },
   { id: 'audit', label: 'Audit & Account Activity' },
+  { id: 'settings', label: 'Fuel Settings' },
 ];
 
 export default function FinancePageClient({
@@ -318,7 +320,7 @@ export default function FinancePageClient({
     { key: 'to', header: 'To' },
     { key: 'litresRequested', header: 'Requested (L)', render: row => row.litresRequested.toFixed(2) },
     { key: 'litresReleased', header: 'Released (L)', render: row => (row.litresReleased ?? row.litresRequested).toFixed(2) },
-    { key: 'distanceKm', header: 'Distance (km)', render: row => row.distanceKm.toFixed(2) },
+    { key: 'distanceKm', header: 'Distance (km)', render: row => <DistanceDisplay request={row} /> },
     {
       key: 'lkm',
       header: 'L/km',
@@ -358,7 +360,10 @@ export default function FinancePageClient({
     { key: 'staffName', header: 'Staff' },
     { key: 'requests', header: 'Requests', className: 'tabular-nums text-center' },
     { key: 'totalKm', header: 'Total km', render: (row) => row.totalKm.toFixed(2), className: 'tabular-nums text-right' },
-    { key: 'totalLitresReleased', header: 'Total L', render: (row) => row.totalLitresReleased.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'totalLitresRequested', header: 'Requested L', render: row => row.totalLitresRequested.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'totalLitresReleased', header: 'Released L', render: row => row.totalLitresReleased.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'difference', header: 'Difference L', render: row => (row.totalLitresReleased - row.totalLitresRequested).toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'highVarianceRequests', header: 'High variance', render: row => row.highVarianceRequests, className: 'tabular-nums text-center' },
     { key: 'lkm', header: 'L/km', render: (row) => row.totalKm > 0 ? row.lkm.toFixed(3) : 'N/A', className: 'tabular-nums text-right' },
     {
       key: 'statusCounts',
@@ -394,7 +399,7 @@ export default function FinancePageClient({
     { key: 'staffName', header: 'Staff' },
     { key: 'from', header: 'From' },
     { key: 'to', header: 'To' },
-    { key: 'distanceKm', header: 'km', render: (r) => r.distanceKm.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'distanceKm', header: 'km', render: (r) => <DistanceDisplay request={r} />, className: 'tabular-nums text-right' },
     { key: 'litresRequested', header: 'L', render: (r) => r.litresRequested.toFixed(2), className: 'tabular-nums text-right' },
     {
       key: 'actions',
@@ -424,7 +429,7 @@ export default function FinancePageClient({
     { key: 'staffName', header: 'Staff' },
     { key: 'from', header: 'From' },
     { key: 'to', header: 'To' },
-    { key: 'distanceKm', header: 'km', render: (r) => r.distanceKm.toFixed(2), className: 'tabular-nums text-right' },
+    { key: 'distanceKm', header: 'km', render: (r) => <DistanceDisplay request={r} />, className: 'tabular-nums text-right' },
     { key: 'litresRequested', header: 'L', render: (r) => r.litresRequested.toFixed(2), className: 'tabular-nums text-right' },
     { key: 'status', header: 'Status', render: (r) => (
       <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full" style={{
@@ -521,6 +526,10 @@ export default function FinancePageClient({
 
         {!loading && (
           <>
+            {activeTab === 'settings' && (
+              <FuelSettingsPanel canEdit={true} csrfToken={csrfToken} />
+            )}
+
             {/* Overview Tab */}
             {activeTab === 'overview' && (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
@@ -552,28 +561,34 @@ export default function FinancePageClient({
             )}
 
             {activeTab === 'submit' && (
-              <div className="max-w-2xl">
-                <FuelRequestForm
-                  onCreated={() => {
-                    setLoading(true);
-                    setRefreshKey(current => current + 1);
-                  }}
-                />
+              <div className="max-w-2xl rounded-xl border border-[#E5E5E5] bg-white p-6 dark:border-[#26292D] dark:bg-[#1E2023]">
+                <h2 className="text-xl font-semibold text-[#1E2023] dark:text-white">Create a verified fuel request</h2>
+                <p className="mt-2 text-sm text-[#888] dark:text-[#AAA]">
+                  Select verified locations and review the route-based fuel estimate before submission.
+                </p>
+                <a href="/staff/new-request" className="mt-5 inline-flex rounded-lg bg-[#B5441F] px-5 py-2.5 font-medium text-white">
+                  Start a new request
+                </a>
               </div>
             )}
 
             {/* Per-Staff Tally Tab */}
             {activeTab === 'tally' && (
-              <Card>
-                <CardContent className="p-0">
-                  <Table
-                    columns={tallyColumns}
-                    data={tally}
-                    keyExtractor={(row) => row.staffId}
-                    emptyMessage="No requests this week"
-                  />
-                </CardContent>
-              </Card>
+              <div className="space-y-3">
+                <Card>
+                  <CardContent className="p-0">
+                    <Table
+                      columns={tallyColumns}
+                      data={tally}
+                      keyExtractor={(row) => row.staffId}
+                      emptyMessage="No requests this week"
+                    />
+                  </CardContent>
+                </Card>
+                <p className="text-xs text-[#888] dark:text-[#AAA]">
+                  Released litres and L/km use Processed and Stored requests only. Requested litres include open requests; high-variance counts reflect the submitted estimate comparison.
+                </p>
+              </div>
             )}
 
             {/* Status Board Tab */}

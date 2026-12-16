@@ -78,6 +78,10 @@ export function can(
       case 'reset_staff_credential':
         return { allowed: false, reason: 'Staff cannot manage staff accounts' };
 
+      case 'view_fuel_settings':
+      case 'manage_fuel_settings':
+        return { allowed: false, reason: 'Staff cannot access fuel settings' };
+
       case 'view_consumption_report':
         return { allowed: false, reason: 'Staff cannot view all-people consumption report' };
 
@@ -188,6 +192,12 @@ export function can(
         }
         return { allowed: false, reason: 'Admin can only reset STAFF credentials' };
 
+      case 'view_fuel_settings':
+        return { allowed: true };
+
+      case 'manage_fuel_settings':
+        return { allowed: false, reason: 'Only Finance Manager can change fuel settings' };
+
       case 'view_consumption_report':
         // DEFAULT-Q15: Admin does NOT see all-people consumption report
         return { allowed: false, reason: 'Admin cannot view all-people consumption report' };
@@ -275,6 +285,10 @@ export function can(
         // FM does NOT manage staff accounts in this version (Admin does per D-A)
         // Role changes and credential resets for Admin/FM are break-glass only
         return { allowed: false, reason: 'Finance Manager cannot manage staff accounts' };
+
+      case 'view_fuel_settings':
+      case 'manage_fuel_settings':
+        return { allowed: true };
 
       case 'view_consumption_report':
         return { allowed: true };
