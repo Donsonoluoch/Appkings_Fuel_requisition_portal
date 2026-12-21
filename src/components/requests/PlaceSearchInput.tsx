@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import type { GeoapifyPlace } from '@/types';
 
 interface PlaceOption {
   placeId: string;
@@ -22,6 +21,10 @@ interface PlaceSearchInputProps {
   initialToken?: string;
   initialOptions: PlaceOption[];
 }
+
+const MIN_CHARS = 3;
+const DEBOUNCE_MS = 250;
+const NO_SUGGESTIONS: PlaceOption[] = [];
 
 function getResultTypeLabel(resultType: string): string {
   const labels: Record<string, string> = {
@@ -58,6 +61,18 @@ function getResultTypeLabel(resultType: string): string {
   return labels[resultType] || resultType;
 }
 
+// Geoapify can return the same place_id more than once. Keep the first of each.
+function dedupeByPlaceId(items: PlaceOption[]): PlaceOption[] {
+  const seen = new Set<string>();
+  const unique: PlaceOption[] = [];
+  for (const item of items) {
+    if (seen.has(item.placeId)) continue;
+    seen.add(item.placeId);
+    unique.push(item);
+  }
+  return unique;
+}
+
 export function PlaceSearchInput({
   label,
   queryName,
@@ -79,13 +94,14 @@ export function PlaceSearchInput({
   const [pasteCoords, setPasteCoords] = useState('');
   const [pasteError, setPasteError] = useState('');
 
+  // Decided while rendering, so the effect never has to reset state.
+  const text = query.trim();
+  const eligible = text.length >= MIN_CHARS && !options.some(option => option.label === text);
+  const visibleSuggestions = useMemo(() => (eligible ? suggestions : NO_SUGGESTIONS), [eligible, suggestions]);
+  const isSearching = eligible && searching;
+
   useEffect(() => {
-    const text = query.trim();
-    if (text.length < 3 || options.some(option => option.label === text)) {
-      setSuggestions([]);
-      setSearching(false);
-      return;
-    }
+    if (!eligible) return;
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -98,7 +114,7 @@ export function PlaceSearchInput({
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Place search failed.');
-        const results = Array.isArray(data.places) ? data.places as PlaceOption[] : [];
+        const results = Array.isArray(data.places) ? dedupeByPlaceId(data.places as PlaceOption[]) : [];
         if (!controller.signal.aborted) setSuggestions(results);
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -108,20 +124,20 @@ export function PlaceSearchInput({
       } finally {
         if (!controller.signal.aborted) setSearching(false);
       }
-    }, 250);
+    }, DEBOUNCE_MS);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [options, query]);
+  }, [eligible, text]);
 
   const selectOptions = useMemo(() => {
     const unique = new Map<string, PlaceOption>();
     for (const option of options) unique.set(option.placeId, option);
-    for (const suggestion of suggestions) unique.set(suggestion.placeId, suggestion);
+    for (const suggestion of visibleSuggestions) unique.set(suggestion.placeId, suggestion);
     return [...unique.values()];
-  }, [options, suggestions]);
+  }, [options, visibleSuggestions]);
 
   const selectSuggestion = (place: PlaceOption) => {
     setQuery(place.label);
@@ -129,12 +145,13 @@ export function PlaceSearchInput({
     setPlaceToken(place.token ?? '');
     setOptions([{ placeId: place.placeId, label: place.label, token: place.token, resultType: place.resultType, lat: place.lat, lon: place.lon }]);
     setSuggestions([]);
+    setSearching(false);
     setShowPasteCoords(false);
   };
 
   const handlePasteCoords = () => {
-    const text = pasteCoords.trim();
-    const match = text.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
+    const pasted = pasteCoords.trim();
+    const match = pasted.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
     if (!match) {
       setPasteError('Enter coordinates as "latitude, longitude" (e.g., -1.2921, 36.8219)');
       return;
@@ -150,10 +167,12 @@ export function PlaceSearchInput({
       return;
     }
     const coordId = `coord-${lat.toFixed(6)},${lon.toFixed(6)}`;
-    setQuery(text);
+    setQuery(pasted);
     setPlaceId(coordId);
     setPlaceToken(''); // Token not needed for coordinates, server will validate
-    setOptions([{ placeId: coordId, label: text, resultType: 'coordinates', lat, lon }]);
+    setOptions([{ placeId: coordId, label: pasted, resultType: 'coordinates', lat, lon }]);
+    setSuggestions([]);
+    setSearching(false);
     setPasteError('');
     setShowPasteCoords(false);
   };
@@ -168,31 +187,36 @@ export function PlaceSearchInput({
         name={queryName}
         value={query}
         onChange={event => {
-          setQuery(event.target.value);
+          const value = event.target.value;
+          setQuery(value);
           setPlaceId('');
           setPlaceToken('');
           setOptions([]);
           setSearchError('');
           setPasteError('');
+          if (value.trim().length < MIN_CHARS) {
+            setSuggestions([]);
+            setSearching(false);
+          }
         }}
         placeholder="Search a Kenyan address, building, business or landmark"
         autoComplete="off"
         maxLength={120}
         aria-autocomplete="list"
         aria-controls={`${queryName}-suggestions`}
-        aria-expanded={suggestions.length > 0}
+        aria-expanded={visibleSuggestions.length > 0}
         className="w-full rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-base dark:border-[#26292D] dark:bg-[#1E2023] dark:text-white"
       />
-      {searching && <p className="text-xs text-[#888]" role="status">Searching Kenyan locations…</p>}
+      {isSearching && <p className="text-xs text-[#888]" role="status">Searching Kenyan locations…</p>}
       {searchError && <p className="text-sm text-red-600" role="alert">{searchError}</p>}
-      {suggestions.length > 0 && (
+      {visibleSuggestions.length > 0 && (
         <ul
           id={`${queryName}-suggestions`}
           className="max-h-56 overflow-auto rounded-lg border border-[#E5E5E5] bg-white dark:border-[#26292D] dark:bg-[#1E2023]"
           role="listbox"
           aria-label={`${label} suggestions`}
         >
-          {suggestions.map(place => (
+          {visibleSuggestions.map(place => (
             <li key={place.placeId} role="option" aria-selected={placeId === place.placeId}>
               <button
                 type="button"
@@ -256,7 +280,11 @@ export function PlaceSearchInput({
           const selected = selectOptions.find(option => option.placeId === event.target.value);
           setPlaceId(event.target.value);
           setPlaceToken(selected?.token ?? '');
-          if (selected) setQuery(selected.label);
+          if (selected) {
+            setQuery(selected.label);
+            setSuggestions([]);
+            setSearching(false);
+          }
         }}
         className="w-full rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-base dark:border-[#26292D] dark:bg-[#1E2023] dark:text-white"
       >

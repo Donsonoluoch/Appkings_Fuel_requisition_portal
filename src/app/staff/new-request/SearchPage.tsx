@@ -139,7 +139,7 @@ export function SearchPage({
           Calculate Route & Estimate
         </button>
         <p className="text-xs text-gray-500">
-          If JavaScript is unavailable, enter a location and use the matching "Find" button to load server-rendered choices.
+          If JavaScript is unavailable, enter a location and use the matching &quot;Find&quot; button to load server-rendered choices.
         </p>
         <p className="text-xs text-[#666] dark:text-[#AAA] mt-2 flex items-center gap-1">
           <span role="img" aria-label="Geoapify">📍</span>

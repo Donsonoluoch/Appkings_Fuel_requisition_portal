@@ -5,7 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-
+  workflow_dispatch : null
 jobs:
   checks:
     runs-on: ubuntu-latest
